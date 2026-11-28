@@ -1,0 +1,496 @@
+\UseRawInputEncoding
+\documentclass[12pt, a4paper]{article}
+%\documentclass[12pt,a4paper,oneside]{book}
+
+
+\usepackage{makecell}
+\usepackage{tcolorbox}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{indentfirst} %Thụt đầu dòng
+\usepackage{pdfpages} %Chèn PDF
+
+% --- CÀI ĐẶT GÓI ---
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc} % Encoding tiếng Việt
+\usepackage[vietnamese]{babel}
+\usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry} % Căn lề
+
+% Gói toán học
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{bm} % Cho ký tự math bold (ví dụ \bm{\Sigma})
+\usepackage{cases} % Cho hệ phương trình
+\usepackage{hyperref}
+\usepackage{setspace}
+\onehalfspacing
+
+% --- GÓI ĐỊNH DẠNG MÃ GIẢ ---
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{xcolor}
+
+
+
+% --- TÙY CHỈNH GIAO DIỆN THUẬT TOÁN ---
+\algrenewcommand\algorithmiccomment[1]{\hfill\textcolor{gray}{// #1}}
+\algrenewcommand\textproc{\textbf} % In đậm tên hàm/thủ tục
+\newcommand{\Input}{\textbf{Đầu vào: }}
+\newcommand{\Output}{\textbf{Đầu ra: }}
+
+% --- ĐỊNH NGHĨA MÀU VÀ KHUNG ---
+\definecolor{algobg}{RGB}{247,248,250}
+\definecolor{algoline}{RGB}{180,180,180}
+\definecolor{algoTitle}{RGB}{0,51,153} % Royal Blue đậm
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% ĐỊNH NGHĨA TOÁN TỬ
+\DeclareMathOperator{\Var}{Var} % Toán tử Phương sai
+\DeclareMathOperator{\E}{\mathbb{E}} % Toán tử Kỳ vọng
+
+
+% Gói trình bày
+\usepackage{booktabs} % Cho bảng đẹp
+\usepackage{graphicx}
+\usepackage[dvipsnames]{xcolor} % Thêm màu sắc
+\usepackage{listingsutf8}  % Để chèn code
+\usepackage{tabularx} % Bảng
+\usepackage{array}  % Căn chỉnh tốt hơn
+\usepackage[table]{xcolor}
+
+% Gói cho link
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=RoyalBlue,
+}
+\usepackage{enumitem}
+
+\renewcommand{\arraystretch}{1.2} % Giãn cách dòng trong ma trận
+\allowdisplaybreaks % Cho phép ngắt trang giữa các phương trình dài
+
+% --- ĐỊNH NGHĨA KÝ HIỆU ---
+% Định nghĩa vector và ma trận in đậm
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\matr}[1]{\bm{#1}}
+\newcommand{\vecOne}{\mathbf{1}} % Vector số 1
+
+% --- ĐỊNH NGHĨA LỆNH TẮT ---
+\newcommand{\R}{\mathbb{R}} % Tập số thực
+\newcommand{\grad}{\nabla} % Gradient
+\newcommand{\hess}{H} % Hessian (sử dụng H thay vì Hf cho ngắn gọn)
+\newcommand{\mat}[1]{\bm{#1}} % Ma trận (chữ đậm, nghiêng)
+\newcommand{\trans}{^T} % Chuyển vị
+% Định nghĩa màu pastel nhạt
+\definecolor{lightgray}{gray}{0.95}
+
+% --- CẤU HÌNH CHO CODE (LISTINGS) ---
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.98,0.98,0.98}
+\definecolor{bluecolor}{HTML}{F0F8FF}
+
+
+\lstdefinestyle{pythonstyle}{
+    backgroundcolor=\color{bluecolor},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    language=Python
+}
+
+\lstset{style=pythonstyle}
+
+% =======================================================
+% --- CUSTOM HEAD AND FOOT ---
+% =======================================================
+
+% Header and footer customization
+\usepackage{fancyhdr} % Custom headers/footers
+\usepackage{lastpage} % Reference to last page
+\setlength{\headheight}{40pt}
+\pagestyle{fancy}
+\fancyhead{} % clear all header fields
+\fancyhead[L]{
+ \begin{tabular}{rl}
+    \begin{picture}(25,15)(0,0)
+    \put(0,-8){\includegraphics[width=8mm, height=8mm]{Images/Logo BK.png}}
+    %\put(0,-8){\epsfig{width=10mm,figure=hcmut.eps}}
+   \end{picture}&
+	%\includegraphics[width=8mm, height=8mm]{hcmut.png} & %
+	\begin{tabular}{l}
+		\textcolor{blue}{\textbf{ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}}\\ 
+		\textbf{\bf  TRƯỜNG ĐẠI HỌC BÁCH KHOA}
+	\end{tabular} 	
+ \end{tabular}
+}
+\fancyhead[R]{
+	\begin{tabular}{l}
+		\tiny \bf \\
+		\tiny \bf 
+	\end{tabular}  }
+\fancyfoot{} % clear all footer fields
+\fancyfoot[L]{\scriptsize \ttfamily \textcolor{blue}{Mô Hình Thống Kê, AS3179, Học kỳ 261}}
+\fancyfoot[R]{\scriptsize \ttfamily Page {\thepage}/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+
+\begin{document}
+
+
+\section*{NỘI DUNG}
+
+% ================= 12A. NILE (Hào) =================
+\subsection*{12A. Lưu lượng sông Nile}
+\sloppy
+
+\textbf{Câu hỏi cần giải quyết.} (i) Chuỗi có phù hợp với giả thiết dừng quanh một mức chung không? (ii) Điểm thay đổi mức quanh 1898--1899 ảnh hưởng thế nào đến cách đọc kiểm định nghiệm đơn vị? (iii) ARIMA(0,1,1) dự báo và lượng hóa bất định ra sao khi so với các mốc chuẩn?
+
+\textbf{Mô tả và xử lý dữ liệu.}
+\begin{itemize}
+    \item \textbf{Nguồn:} bộ dữ liệu \texttt{Nile} trong gói \texttt{datasets} của R (Durbin \& Koopman, 2001; Cobb, 1978), xuất ra tệp \texttt{Nile.csv} do giảng viên cung cấp.
+    \item \textbf{Đơn vị quan sát:} một năm, từ 1871 đến 1970 ($n=100$). \textbf{Biến đáp ứng:} $Y_t$ là lưu lượng năm của sông Nile tại Aswan, đơn vị $10^8\,\mathrm{m}^3$. Không có biến giải thích nào khác.
+    \item \textbf{Tiền xử lý:} bỏ cột chỉ số \texttt{rownames}, rồi đổi tên cột \texttt{time}, \texttt{value} thành \texttt{t}, \texttt{y}. Dữ liệu không có giá trị thiếu, nên không cần làm sạch thêm. Ta không biến đổi log, vì chuỗi không có dấu hiệu phương sai tăng theo mức.
+    \item \textbf{Tái lập:} toàn bộ kết quả được tạo bởi mục 3.1 trong notebook \texttt{12A\_Nile\_Hao.ipynb} (các ô N1--N5), dùng Python với \texttt{statsmodels} 0.15 và \texttt{seed} 3179. Các bảng số được lưu thành tệp \texttt{nile\_*.csv}, các hình được lưu thành tệp \texttt{nile\_*.png}.
+\end{itemize}
+
+%--------------------------------------------------------------------
+\subsubsection*{N1. Mô tả chuỗi và vùng thay đổi mức}
+
+\textbf{Lý thuyết cần kiểm chứng.} Chuỗi $\{Y_t\}$ được gọi là dừng yếu nếu $\E Y_t=\mu$ không đổi và $\operatorname{Cov}(Y_t,Y_{t+h})=\gamma(h)$ chỉ phụ thuộc vào $h$. Với một chuỗi dừng có phụ thuộc ngắn hạn, ACF tắt nhanh về 0. Ngược lại, nếu trung bình bị dịch chuyển một lần (bước nhảy mức), giả thiết $\E Y_t=\mu$ bị vi phạm, và ACF mẫu dương, giảm chậm, giống như ACF của một chuỗi có nghiệm đơn vị.
+
+\textbf{Cách triển khai.} Kiểm tra số quan sát và giá trị thiếu; cắt chuỗi theo quy tắc công bố trước; so sánh trung bình và SD của hai đoạn; vẽ chuỗi và ACF mẫu của mức gốc.
+
+\begin{lstlisting}
+pre, post = y_nile.loc[:1898], y_nile.loc[1899:]
+print(pre.mean(), pre.std(ddof=1), post.mean(), post.std(ddof=1))
+plot_acf(y_nile.values, lags=20)
+\end{lstlisting}
+
+Dữ liệu \texttt{Nile.csv} gồm 100 quan sát năm, từ 1871 đến 1970, không có giá trị thiếu. Biến $Y_t$ là lưu lượng năm của sông Nile tại Aswan, đơn vị $10^8\,\mathrm{m}^3$. \textbf{Quy tắc cắt năm} được công bố trước khi tính: đoạn ``trước'' gồm các năm 1871--1898, đoạn ``sau'' gồm các năm 1899--1970.
+
+\begin{table}[H]
+\centering
+\caption{Thống kê mô tả của Nile theo từng đoạn (SD dùng mẫu số $n-1$)}
+\begin{tabular}{lcrrrrr}
+\toprule
+Đoạn & Năm & $n$ & Trung bình & SD & Min & Max \\
+\midrule
+Toàn bộ & 1871--1970 & 100 & 919,35 & 169,23 & 456 & 1370 \\
+Trước   & 1871--1898 & 28  & 1097,75 & 135,00 & 799 & 1370 \\
+Sau     & 1899--1970 & 72  & 849,97 & 124,78 & 456 & 1170 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/nile_N1_series.png}
+\caption{Lưu lượng Nile 1871--1970. Vùng đỏ đánh dấu các năm 1898--1899, đường đứt là trung bình của từng đoạn.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{figures/nile_N1_acf_level.png}
+\caption{ACF mẫu của mức gốc, với dải 95\% Bartlett.}
+\end{figure}
+
+\textbf{Nhận xét.}
+\begin{itemize}
+    \item Trung bình giảm khoảng 248 đơn vị (từ 1097,75 xuống 849,97). Mức giảm này gần gấp đôi độ lệch chuẩn trong từng đoạn (khoảng 125--135), còn độ lệch chuẩn của hai đoạn gần như bằng nhau. Đồ thị cho thấy đây là một \textbf{bước nhảy mức}: trong từng đoạn, chuỗi dao động quanh một mức gần như không đổi. Nó không phải một đường xu thế giảm đều suốt 100 năm.
+    \item ACF của mức gốc dương và giảm chậm, vượt dải ở nhiều trễ. Dấu hiệu này phù hợp với cả hai giải thích: nghiệm đơn vị, hoặc một chuỗi dừng có trung bình bị dịch chuyển một lần (bước nhảy làm các cặp quan sát cùng đoạn ``giống nhau'' hơn mức trung bình chung). Riêng ACF không phân biệt được hai giải thích này.
+    \item Ta không gán nguyên nhân vật lý cũng như không khẳng định năm gãy chính xác chỉ từ đồ thị; mốc 1899 là quy tắc cắt được chọn để mô tả.
+\end{itemize}
+
+\textbf{So với lý thuyết.} Kết quả phù hợp với lý thuyết: khi trung bình không hằng, ACF mẫu dương và kéo dài đúng như dự đoán. Điều này cho thấy không nên dùng riêng ACF của mức để kết luận về nghiệm đơn vị.
+
+%--------------------------------------------------------------------
+\subsubsection*{N2. Đánh giá tính dừng trước và sau sai phân}
+
+\textbf{Lý thuyết cần kiểm chứng.} ADF ước lượng hồi quy
+\[
+\Delta Y_t = a + bt + \gamma Y_{t-1} + \textstyle\sum_{j=1}^{k} c_j \Delta Y_{t-j} + e_t,
+\]
+với $H_0:\gamma=0$ (có nghiệm đơn vị). KPSS phân tích $Y_t = \xi t + r_t + e_t$, trong đó $r_t$ là một bước ngẫu nhiên, với $H_0$: phương sai của $r_t$ bằng 0 (chuỗi dừng). Hai kiểm định có giả thuyết không ngược nhau, nên cần đọc kết quả theo bảng bốn trường hợp. Lý thuyết còn cho biết: nếu $Y_t$ vốn đã dừng mà ta vẫn lấy sai phân, thì $\Delta Y_t$ có một nghiệm đơn vị MA, và ACF trễ 1 của nó âm mạnh (dấu hiệu \textit{sai phân quá mức}).
+
+\textbf{Cách triển khai.} Chạy ADF và KPSS với hai cấu hình (``chặn'' và ``chặn + xu thế'') trên ba chuỗi: mức toàn mẫu, mức sau gãy và chuỗi sai phân. Sau đó lặp lại riêng trên tập huấn luyện để chọn mô hình.
+
+\begin{lstlisting}
+adf_stat, adf_p, adf_lag, *_ = adfuller(y, regression="c", autolag="AIC")
+kpss_stat, kpss_p, kpss_lag, _ = kpss(y, regression="c", nlags="auto")
+y_diff = y_nile.diff().dropna()
+plot_acf(y_diff.values, lags=20); plot_pacf(y_diff.values, lags=20)
+\end{lstlisting}
+
+\textbf{Cấu hình kiểm định.} ADF có $H_0$: có nghiệm đơn vị; số trễ được chọn theo AIC. KPSS có $H_0$: chuỗi dừng (quanh mức với cấu hình ``chặn'', quanh xu thế với cấu hình ``chặn + xu thế''); băng thông được chọn theo quy tắc \texttt{nlags="auto"}. Với KPSS, p-value chỉ được nội suy trong khoảng $[0{,}01;\,0{,}10]$ của bảng tra, nên các giá trị nằm ngoài khoảng này được ghi là ``$<0{,}01$'' hoặc ``$>0{,}10$''.
+
+\begin{table}[H]
+\centering
+\caption{ADF và KPSS trên toàn mẫu (bảng minh họa)}
+\small
+\begin{tabular}{llrrcrlc}
+\toprule
+Chuỗi & Cấu hình & ADF & $p$ & Trễ & KPSS & $p$ & Trễ \\
+\midrule
+Mức 1871--1970 & chặn & $-4{,}049$ & 0,0012 & 1 & 0,869 & $<0{,}01$ & 5 \\
+Mức 1871--1970 & chặn + xu thế & $-4{,}791$ & 0,0005 & 1 & 0,238 & $<0{,}01$ & 4 \\
+Mức 1899--1970 & chặn & $-6{,}906$ & $<0{,}0001$ & 0 & 0,123 & $>0{,}10$ & 2 \\
+Mức 1899--1970 & chặn + xu thế & $-5{,}590$ & $<0{,}0001$ & 3 & 0,036 & $>0{,}10$ & 1 \\
+$\Delta Y$ 1872--1970 & chặn & $-4{,}680$ & 0,0001 & 9 & 0,117 & $>0{,}10$ & 23 \\
+$\Delta Y$ 1872--1970 & chặn + xu thế & $-4{,}657$ & 0,0008 & 9 & 0,115 & $>0{,}10$ & 23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Để giữ đúng thiết kế đánh giá, ta tách riêng bảng kiểm định \textbf{chỉ dùng tập huấn luyện 1871--1950} cho bước chọn cách xử lý phục vụ dự báo:
+
+\begin{table}[H]
+\centering
+\caption{ADF và KPSS trên tập huấn luyện 1871--1950 (dùng để chọn mô hình)}
+\small
+\begin{tabular}{llrrcrlc}
+\toprule
+Chuỗi & Cấu hình & ADF & $p$ & Trễ & KPSS & $p$ & Trễ \\
+\midrule
+Mức & chặn & $-3{,}568$ & 0,0064 & 1 & 1,013 & $<0{,}01$ & 4 \\
+Mức & chặn + xu thế & $-6{,}169$ & $<0{,}0001$ & 0 & 0,152 & 0,045 & 3 \\
+$\Delta Y$ & chặn & $-4{,}444$ & 0,0002 & 10 & 0,137 & $>0{,}10$ & 15 \\
+$\Delta Y$ & chặn + xu thế & $-4{,}442$ & 0,0019 & 10 & 0,107 & $>0{,}10$ & 15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/nile_N2_diff_acf_pacf.png}
+\caption{Chuỗi sai phân $\Delta Y_t$ cùng ACF và PACF mẫu của nó.}
+\end{figure}
+
+\textbf{Nhận xét.}
+\begin{itemize}
+    \item \textbf{Hai kiểm định bất đồng trên mức toàn mẫu.} Với cấu hình có chặn, ADF bác bỏ nghiệm đơn vị ($p = 0{,}0012$), nhưng KPSS cũng bác bỏ tính dừng quanh mức ($p < 0{,}01$). Đây là trường hợp ``bác bỏ -- bác bỏ'': cần xem lại điểm gãy và cấu hình kiểm định. Thêm xu thế tuyến tính không giải quyết được (KPSS vẫn có $p<0{,}01$), vì thay đổi ở đây là một bước nhảy chứ không phải một đường dốc.
+    \item \textbf{Điểm gãy giải thích sự bất đồng.} Khi chỉ xét đoạn 1899--1970, cả hai kiểm định cùng ủng hộ tính dừng quanh mức: ADF bác bỏ mạnh, còn KPSS không bác bỏ ($p>0{,}10$). Vậy KPSS bác bỏ trên toàn mẫu chủ yếu là do trung bình bị dịch chuyển, chứ không nhất thiết do nghiệm đơn vị. Tập huấn luyện 1871--1950 cho cùng một bức tranh.
+    \item \textbf{Sau sai phân.} $\Delta Y$ thỏa cả hai kiểm định. ACF của $\Delta Y$ chỉ nổi bật ở trễ 1 (khoảng $-0{,}40$) rồi gần như tắt hẳn, còn PACF âm và giảm dần. Đây là dấu hiệu điển hình của MA(1), tức là ARIMA(0,1,1) cho mức. Tuy nhiên, ACF trễ 1 âm khá mạnh cũng là dấu hiệu nên cảnh giác \textit{sai phân quá mức}: nếu chuỗi thực ra dừng quanh một mức (có gãy), sai phân sẽ tạo ra cấu trúc MA âm.
+    \item \textbf{So với lý thuyết.} Kết quả trùng với ví dụ trong tài liệu (ADF $-4{,}049$, KPSS $0{,}869$). Đây đúng là tình huống ``bác bỏ -- bác bỏ'' mà lý thuyết gợi ý cần kiểm tra điểm gãy. Kiểm tra trên đoạn sau gãy xác nhận điều đó.
+    \item \textbf{Lý do chọn cách xử lý.} Không dùng cách bỏ phiếu giữa hai p-value để tự động chọn $d$. Ta khớp ARIMA(0,1,1) như một \textit{biểu diễn dự báo} theo yêu cầu bài (mức thích nghi dần, xem N3), đồng thời đưa ``trung bình sau gãy'' vào làm mốc chuẩn ở N5. Mốc này đại diện cho giả thiết ``dừng quanh mức mới''. Kết quả ARIMA dự báo tốt hay không \textbf{không} chứng minh chuỗi chắc chắn là I(1).
+\end{itemize}
+
+%--------------------------------------------------------------------
+\subsubsection*{N3. Khớp ARIMA(0,1,1) và kiểm tra liên hệ với làm trơn mũ}
+
+\textbf{Lý thuyết cần kiểm chứng.} (a) Với ARIMA(0,1,1), chuỗi sai phân $\Delta Y_t$ là một quá trình MA(1), nên ACF lý thuyết bằng $\rho(1)=\theta/(1+\theta^2)$ và $\rho(h)=0$ với $h\ge 2$. (b) Khi $-1<\theta<0$, dự báo một bước của ARIMA(0,1,1) trùng với làm trơn mũ có $\alpha=1+\theta$. (c) Nếu mô hình đủ tốt, phần dư là nhiễu trắng. Thống kê Ljung--Box $Q=n(n+2)\sum_{k=1}^{H} r_k^2/(n-k)$ xấp xỉ phân phối $\chi^2_{H-1}$ (trừ 1 vì có 1 tham số MA).
+
+\textbf{Cách triển khai.} Khớp mô hình bằng hợp lý cực đại Gauss; tự cài vòng lặp làm trơn mũ và so mức cuối với dự báo của thư viện; chạy Ljung--Box, vẽ ACF phần dư và Q--Q.
+
+\begin{lstlisting}
+fit = ARIMA(y_nile.values, order=(0, 1, 1), trend="n").fit()
+theta, sigma2 = fit.params
+alpha = 1 + theta
+level = np.empty(n); level[0] = y[0]          # init l_1871 = Y_1871
+for t in range(1, n):
+    level[t] = alpha * y[t] + (1 - alpha) * level[t - 1]
+acorr_ljungbox(fit.resid[1:], lags=[12, 20], model_df=1)
+\end{lstlisting}
+
+Mô hình không có độ trôi được khớp trên toàn bộ 100 năm bằng hợp lý cực đại Gauss (\texttt{ARIMA(order=(0,1,1), trend="n")}):
+\[
+\Delta Y_t = \varepsilon_t + \theta\,\varepsilon_{t-1}, \qquad \varepsilon_t \sim \text{WN}(0,\sigma^2).
+\]
+
+\begin{table}[H]
+\centering
+\caption{Tham số ARIMA(0,1,1) trên toàn mẫu}
+\begin{tabular}{lrr}
+\toprule
+Tham số & Ước lượng & SE \\
+\midrule
+$\hat\theta$ & $-0{,}7334$ & 0,0744 \\
+$\hat\sigma^2$ & 20598,93 & 2859,90 \\
+$\hat\alpha = 1+\hat\theta$ & 0,2666 & 0,0744 \\
+log-likelihood & $-632{,}54$ & \\
+AIC / BIC & 1269,08 / 1274,27 & \\
+Hội tụ & Có & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Liên hệ với làm trơn mũ.} Vì $-1<\hat\theta<0$, ta đặt $\alpha = 1+\hat\theta \approx 0{,}2666$ và cập nhật mức theo công thức
+\[
+\ell_t = \alpha Y_t + (1-\alpha)\,\ell_{t-1}, \qquad \text{khởi tạo } \ell_{1871} = Y_{1871}.
+\]
+Mức mới lấy khoảng 26,7\% thông tin từ quan sát năm hiện tại và 73,3\% từ mức cũ. Mức cuối thu được là $\ell_{1970} = 798{,}53$, trùng với $Y_{1970} + \hat\theta\hat\varepsilon_{1970} = 798{,}53$ (công thức I.34) và với dự báo một bước của \texttt{statsmodels} (798,53). Ảnh hưởng của cách khởi tạo giảm theo hệ số $(1-\alpha)^{99} \approx 0{,}7334^{99}$, tức gần như bằng 0. Vì thế, sự khác biệt do khởi tạo chỉ đáng kể ở đầu mẫu.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/nile_N3_smoothing.png}
+\caption{Mức làm trơn mũ với $\alpha = 0{,}267$ so với chuỗi gốc.}
+\end{figure}
+
+\textbf{Chẩn đoán phần dư.} Ta bỏ phần dư đầu tiên vì nó gắn với khởi tạo khuếch tán khi $d=1$. Kiểm định Ljung--Box với bậc tự do $H-1$ (đã trừ 1 tham số MA) cho kết quả:
+
+\begin{table}[H]
+\centering
+\caption{Ljung--Box trên phần dư ARIMA(0,1,1)}
+\begin{tabular}{crr}
+\toprule
+$H$ & $Q$ & p-value \\
+\midrule
+12 & 13,39 & 0,269 \\
+20 & 15,38 & 0,698 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/nile_N3_residuals.png}
+\caption{Phần dư theo thời gian, ACF và biểu đồ Q--Q chuẩn của phần dư.}
+\end{figure}
+
+\textbf{Nhận xét.}
+\begin{itemize}
+    \item Ljung--Box không bác bỏ giả thiết nhiễu trắng ở cả $H=12$ và $H=20$. ACF phần dư nằm trong dải, và Q--Q gần thẳng (Shapiro--Wilk cho $p = 0{,}93$). Với $\hat\theta$, ACF lý thuyết trễ 1 của $\Delta Y$ là $\hat\theta/(1+\hat\theta^2) \approx -0{,}477$, gần với giá trị mẫu $-0{,}402$.
+    \item \textbf{Dự báo điểm phẳng} vì mô hình không có độ trôi và các nhiễu tương lai có kỳ vọng 0: $\hat Y_{T+h|T} = Y_T + \hat\theta\hat\varepsilon_T$ với mọi $h\ge 1$.
+    \item \textbf{So với lý thuyết.} (b) được kiểm chứng chính xác: mức làm trơn cuối bằng đúng dự báo ARIMA. (c) phù hợp: phần dư giống nhiễu trắng. Với (a), $\rho(1)$ lý thuyết ($-0{,}477$) và mẫu ($-0{,}402$) chênh nhau khoảng $0{,}075$. Mức chênh này nhỏ hơn sai số chuẩn xấp xỉ $1/\sqrt{99}\approx 0{,}10$ của ACF mẫu, nên có thể giải thích bằng biến thiên lấy mẫu; ngoài ra, bước nhảy mức cũng làm lệch ACF mẫu.
+    \item \textbf{Cấu trúc còn sót lại.} Các phần dư âm lớn tập trung ngay sau 1898--1899: mô hình chỉ ``đuổi theo'' bước nhảy từ từ, mỗi năm điều chỉnh 26,7\%, nên mất vài năm mới về mức mới. Chẩn đoán phần dư tốt chỉ cho thấy mô hình là một biểu diễn chấp nhận được, chứ không loại bỏ cách mô tả ``dừng quanh mức có một điểm gãy''.
+\end{itemize}
+
+%--------------------------------------------------------------------
+\subsubsection*{N4. Tự tính dự báo và khoảng dự báo}
+
+\textbf{Lý thuyết cần kiểm chứng.} Viết ARIMA(0,1,1) dưới dạng $\psi$: $Y_{T+h}=\cdots+\varepsilon_{T+h}+\sum_{j\ge1}\psi_j\varepsilon_{T+h-j}$ với $\psi_j = 1+\theta$. Từ đó suy ra phương sai sai số dự báo có dạng đóng, và dự báo điểm là hằng theo $h$.
+
+\textbf{Cách triển khai.} Tự tính $V_h$ theo công thức, so với \texttt{var\_pred\_mean} của \texttt{get\_forecast}, rồi lập khoảng 95\%.
+
+\begin{lstlisting}
+fc = fit.get_forecast(10)
+for h in [1, 5, 10]:
+    V_h = sigma2 * (1 + (h - 1) * (1 + theta) ** 2)
+    print(h, V_h, fc.var_pred_mean[h - 1])
+\end{lstlisting}
+
+Với tham số đã khớp trên toàn mẫu, phương sai sai số dự báo $h$ bước là
+\[
+V_h = \sigma^2\{1 + (h-1)(1+\theta)^2\}.
+\]
+Khoảng 95\% được tính bằng $\hat Y_{T+h|T} \pm 1{,}96\sqrt{V_h}$. Vì dữ liệu chỉ kéo dài đến năm 1970, các năm 1971--1980 là \textbf{dự báo ngoài thời kỳ có số liệu}, nên không thể chấm sai số.
+
+\begin{table}[H]
+\centering
+\caption{Dự báo ARIMA(0,1,1) từ gốc 1970: công thức tự tính so với thư viện}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{cc rr rr r rr}
+\toprule
+$h$ & Năm & \multicolumn{2}{c}{Dự báo điểm} & \multicolumn{2}{c}{$V_h$} & SE & \multicolumn{2}{c}{Khoảng 95\%} \\
+ & & Công thức & Thư viện & Công thức & Thư viện & & Dưới & Trên \\
+\midrule
+1  & 1971 & 798,53 & 798,53 & 20598,93 & 20598,93 & 143,52 & 517,23 & 1079,83 \\
+5  & 1975 & 798,53 & 798,53 & 26453,11 & 26453,11 & 162,64 & 479,75 & 1117,30 \\
+10 & 1980 & 798,53 & 798,53 & 33770,83 & 33770,83 & 183,77 & 438,35 & 1158,71 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/nile_N4_forecast.png}
+\caption{Dự báo điểm và khoảng 95\% cho 1971--1980.}
+\end{figure}
+
+\textbf{Nhận xét.}
+\begin{itemize}
+    \item \textbf{So với lý thuyết:} công thức tự tính trùng với \texttt{get\_forecast} đến hai chữ số thập phân, và dự báo điểm phẳng đúng như lý thuyết.
+    \item $V_h$ có đơn vị $(10^8\,\mathrm{m}^3)^2$, nên phải lấy căn để có SE cùng đơn vị với lưu lượng. Mỗi bước thêm $\sigma^2(1+\theta)^2 \approx 1463{,}5$ vào phương sai. Do $1+\hat\theta$ nhỏ, độ rộng khoảng chỉ tăng từ khoảng $\pm 281$ ($h=1$) lên khoảng $\pm 360$ ($h=10$): khoảng có rộng ra nhưng chậm hơn nhiều so với bước ngẫu nhiên thuần túy.
+    \item Đường dự báo phẳng \textbf{không} có nghĩa là ta biết chắc lưu lượng tương lai. Đây là khoảng plug-in: nó chưa tính đến bất định do ước lượng $\theta,\sigma^2$, bất định do chọn mô hình (I(1) hay dừng có gãy), cũng như khả năng xuất hiện thêm các điểm gãy mới trong tương lai.
+\end{itemize}
+
+%--------------------------------------------------------------------
+\subsubsection*{N5. Chấm dự báo bằng các quan sát thật}
+
+\textbf{Lý thuyết cần kiểm chứng.} Chất lượng dự báo phải được đánh giá ngoài mẫu, bằng $\mathrm{MAE}=\frac1m\sum|e_i|$, $\mathrm{RMSE}=\sqrt{\frac1m\sum e_i^2}$ và $\mathrm{MASE}=\frac1m\sum |e_i|/q$, trong đó $q$ là MAE của dự báo naive một bước trong mẫu. MASE nhỏ hơn 1 nghĩa là tốt hơn naive. Nếu mô hình và giả thiết Gauss đúng, khoảng 95\% sẽ bao phủ khoảng 95\% số giá trị thực.
+
+\textbf{Thiết kế.} Ta dùng cách chia ở Bảng 2: huấn luyện ban đầu 1871--1950, kiểm định 1951--1970, dự báo cuốn chiếu với gốc $T_0 = 1950,\dots,1969$ và chân trời $h=1,5,10$. Tại mỗi gốc chỉ dùng dữ liệu đến $T_0$. Một chân trời chỉ được chấm khi $T_0+h\le 1970$. Ba phương pháp được so sánh trên \textbf{cùng tập gốc và đích}:
+\begin{itemize}
+    \item \textbf{ARIMA(0,1,1)}: cấu hình được khóa trước, chỉ khớp lại tham số tại mỗi gốc (đây không phải lựa chọn mô hình lồng nhau). Khoảng 95\% lấy từ \texttt{get\_forecast}.
+    \item \textbf{Naive}: $\hat Y_{T_0+h} = Y_{T_0}$. Khoảng được tính theo bước ngẫu nhiên với $\hat\sigma$ là SD của sai phân trong mẫu, nhân với $\sqrt h$.
+    \item \textbf{TB sau gãy}: trung bình của $Y$ trên đoạn 1899--$T_0$. Khoảng được tính bằng $\pm1{,}96\,s\sqrt{1+1/n}$.
+\end{itemize}
+MASE dùng thang đo là MAE của dự báo naive một bước \textit{trong mẫu} tại từng gốc. Không có gốc nào khớp lỗi.
+
+\begin{lstlisting}
+for origin in range(1950, 1970):
+    train = y_nile.loc[:origin]                       # only past data
+    fc = ARIMA(train.values, order=(0, 1, 1), trend="n").fit().get_forecast(10)
+    for h in [1, 5, 10]:
+        if origin + h <= 1970:
+            err = y_nile.loc[origin + h] - fc.predicted_mean[h - 1]
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\caption{Sai số dự báo cuốn chiếu 1951--1970 (đơn vị MAE, RMSE và độ rộng: $10^8\,\mathrm{m}^3$)}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{clcrrrrr}
+\toprule
+$h$ & Phương pháp & Số gốc & MAE & RMSE & MASE & Bao phủ 95\% & Độ rộng TB \\
+\midrule
+1  & ARIMA(0,1,1) & 20 & \textbf{104,30} & \textbf{126,93} & \textbf{0,783} & 1,000 & 567,4 \\
+1  & Naive        & 20 & 130,00 & 153,09 & 0,978 & 1,000 & 663,4 \\
+1  & TB sau gãy   & 20 & 106,68 & 127,48 & 0,801 & 0,950 & 487,9 \\
+\midrule
+5  & ARIMA(0,1,1) & 16 & 110,16 & 140,60 & 0,829 & 1,000 & 638,3 \\
+5  & Naive        & 16 & 133,50 & 175,41 & 1,004 & 1,000 & 1483,0 \\
+5  & TB sau gãy   & 16 & \textbf{110,08} & \textbf{129,83} & \textbf{0,829} & 0,938 & 486,7 \\
+\midrule
+10 & ARIMA(0,1,1) & 11 & 132,91 & 154,52 & 1,001 & 1,000 & 724,4 \\
+10 & Naive        & 11 & 145,45 & 168,71 & 1,095 & 1,000 & 2103,0 \\
+10 & TB sau gãy   & 11 & \textbf{116,45} & \textbf{140,43} & \textbf{0,876} & 0,909 & 486,4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/nile_N5_rolling_h1.png}
+\caption{Dự báo cuốn chiếu một bước của ba phương pháp so với giá trị thực, 1951--1970.}
+\end{figure}
+
+\textbf{Nhận xét.}
+\begin{itemize}
+    \item \textbf{So với naive}, ARIMA(0,1,1) tốt hơn rõ ở mọi chân trời. Ở $h=1$, MAE giảm khoảng 20\% (104,3 so với 130,0). Lý do là naive dựa hoàn toàn vào một năm duy nhất, trong khi ARIMA lấy trung bình có trọng số giảm dần theo thời gian.
+    \item \textbf{So với trung bình sau gãy}, ARIMA chỉ nhỉnh hơn chút ít ở $h=1$ (MAE 104,3 so với 106,7, chênh khoảng 2\%). Hai phương pháp hòa nhau ở $h=5$ xét theo MAE, còn RMSE của trung bình sau gãy thấp hơn. Ở $h=10$, trung bình sau gãy tốt hơn rõ (MAE 116,4 so với 132,9). Kết quả này nhất quán với N2: sau 1899, chuỗi hành xử giống một chuỗi dừng quanh khoảng 850, nên dự báo xa ``quay về trung bình'' có lợi hơn dự báo ``giữ nguyên mức gần nhất''.
+    \item \textbf{Độ bao phủ.} Khoảng của ARIMA và naive bao phủ 100\% số đích ở mọi $h$, tức là khoảng quá rộng (bảo thủ). Đặc biệt, khoảng của naive ở $h=10$ rộng khoảng 2100 đơn vị. Khoảng của trung bình sau gãy hẹp hơn (khoảng 487) và có độ bao phủ 91--95\%, gần mức danh nghĩa.
+    \item \textbf{So với lý thuyết.} Độ bao phủ của ARIMA (100\%) cao hơn mức danh nghĩa 95\%. Nguyên nhân hợp lý: $\hat\sigma^2$ được ước lượng trên dữ liệu có chứa bước nhảy 1898--1899. Các phần dư lớn quanh bước nhảy làm $\hat\sigma^2$ lớn hơn độ biến động thực của giai đoạn kiểm định, nên khoảng bị rộng ra. Cụ thể, khớp trên 1871--1950 cho $\hat\sigma\approx147{,}6$; nếu chỉ khớp trên 1899--1950 thì $\hat\sigma\approx124{,}3$, gần với RMSE thực tế ở $h=1$ là 126,9. Ngoài ra, chỉ có 11--20 gốc, nên độ bao phủ ước lượng còn dao động lớn.
+    \item \textbf{Giới hạn.} Số gốc ít (20, 16 và 11), và các sai số nhiều bước chồng lấp nên tương quan với nhau; vì vậy các chênh lệch nhỏ (ví dụ 2\% ở $h=1$) không nên coi là cải thiện thực chất. Ngoài ra, mốc 1899 của phương pháp ``TB sau gãy'' được nhận diện từ đồ thị của toàn chuỗi. Dù mốc này nằm trước tập kiểm định, đây vẫn là một chút thông tin nhìn trước mà người dự báo năm 1950 có thể chưa chắc chắn.
+\end{itemize}
+
+\textbf{Kết luận cho 12A.} Toàn chuỗi Nile không phù hợp với giả thiết dừng quanh \textit{một} mức chung: có một bước giảm khoảng 248 đơn vị quanh 1898--1899, và chính bước nhảy này làm ADF và KPSS bất đồng. Trên đoạn sau gãy, chuỗi phù hợp với tính dừng quanh mức. ARIMA(0,1,1) ($\hat\theta\approx-0{,}733$, tương đương làm trơn mũ với $\alpha\approx 0{,}267$) là một biểu diễn dự báo hợp lý: phần dư giống nhiễu trắng, mô hình thắng naive rõ rệt và ngang với trung bình sau gãy ở $h=1$. Tuy nhiên, ở chân trời xa, mô hình dừng quanh mức mới dự báo tốt hơn và cho khoảng dự báo hiệu chuẩn tốt hơn. Vì vậy, ta xem ARIMA(0,1,1) là \textit{công cụ dự báo hữu ích}, chứ không phải bằng chứng rằng chuỗi được sinh ra từ một quá trình có nghiệm đơn vị.
+
+\textbf{Tài liệu tham khảo và nguồn dữ liệu (12A).}
+\begin{itemize}
+    \item R Core Team. \textit{Nile: Flow of the River Nile}, gói \texttt{datasets}. \url{https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/Nile.html}
+    \item Cobb, G. W. (1978). The problem of the Nile: conditional solution to a change-point problem. \textit{Biometrika}, 65, 243--251.
+    \item Durbin, J. \& Koopman, S. J. (2001). \textit{Time Series Analysis by State Space Methods}. Oxford University Press.
+    \item Dung Nguyen. \textit{AS3179 Mô hình thống kê, Bài 11--12} và tài liệu \textit{BTL\_MHTK}, Khoa Khoa học Ứng dụng, HCMUT.
+\end{itemize}
+
+\end{document}
