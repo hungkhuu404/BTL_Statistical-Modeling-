@@ -1,0 +1,350 @@
+% ==============================================================================
+% BÀI THỰC HÀNH 11A: PHÂN TÍCH MỰC NƯỚC HỒ HURON (LakeHuron)
+% Tệp nội dung chính (huron_body.tex) — dùng \input{huron_body} trong main_LakeHuron_Hung.tex
+% ==============================================================================
+
+\begin{tcolorbox}[colback=boxbg, colframe=bkblue, boxrule=1pt, arc=4pt, left=10pt, right=10pt, top=8pt, bottom=8pt]
+{\footnotesize \textbf{\textcolor{bkblue}{MÔ HÌNH THỐNG KÊ (AS3179) $\bullet$ HỌC KỲ 261 $\bullet$ CẶP BÀI GIẢNG 11--12}}}\\[4pt]
+{\Large \textbf{BÀI THỰC HÀNH 11A: PHÂN TÍCH MỰC NƯỚC HỒ HURON (\texttt{LakeHuron})}}\\[4pt]
+{\small Giai đoạn 1875--1972 ($n = 98$ năm) $|$ Đơn vị: feet (\texttt{ft}) $|$ Python 3.13.1 \& \texttt{statsmodels 0.15.0} (\texttt{SEED = 3179})}
+\end{tcolorbox}
+
+\textbf{Câu hỏi cần giải quyết:} Mực nước hằng năm của hồ Huron có xu thế giảm như thế nào? Khi tính đến sự phụ thuộc theo thời gian giữa các năm, độ bất định của ước lượng xu thế thay đổi ra sao? Mô hình sai số ARMA nào vừa mô tả tốt cấu trúc phần dư vừa mang lại chất lượng dự báo ngoài mẫu hợp lý?
+
+\textbf{Môi trường thực hiện:} Toàn bộ tính toán được thực hiện trên Python 3.13.1 với \texttt{numpy 2.1.3}, \texttt{pandas 3.0.6} và \texttt{statsmodels 0.15.0} (trùng phiên bản tham chiếu của tài liệu môn học), hạt giống ngẫu nhiên \texttt{SEED = 3179}. Các bảng số được lưu dưới dạng CSV trong thư mục \texttt{data/processed/} để truy vết trực tiếp.
+
+% ==============================================================================
+\subsection*{H1. Mô tả chuỗi và cấu trúc phụ thuộc ban đầu}
+
+Bộ dữ liệu \texttt{LakeHuron.csv} (nguồn gốc từ bộ \texttt{LakeHuron} trong R \texttt{datasets}, dẫn nguồn Brockwell \& Davis) ghi nhận mực nước hằng năm của hồ Huron trong giai đoạn 1875--1972 ($n = 98$ quan sát, đơn vị feet -- \texttt{ft}, không có giá trị thiếu).
+
+\begin{theorybox}
+\textbf{Lý thuyết cần kiểm chứng:}
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt, topsep=2pt]
+    \item \textbf{Tính dừng yếu:} Kỳ vọng $\E Y_t = \mu$ không đổi và $\Cov(Y_t, Y_{t+h}) = \gamma(h)$ chỉ phụ thuộc vào độ trễ $h$.
+    \item \textbf{Nhận diện qua ACF:} Với nhiễu trắng/iid, ACF mẫu ($h \ge 1$) nằm trong dải xấp xỉ $\pm 1{,}96/\sqrt{n}$. Chuỗi có xu thế thường có ACF mức gốc giảm chậm và chỉ tắt nhanh hơn sau khi khử xu thế.
+\end{itemize}
+\end{theorybox}
+
+Hồ sơ dữ liệu và các thống kê mô tả cơ bản được tổng hợp ở Bảng~\ref{tab:h1_profile}, còn diễn biến chuỗi theo thời gian cùng đồ thị ACF/PACF được trình bày ở Hình~\ref{fig:h1_series}.
+
+\begin{table}[H]
+\centering
+\caption{Hồ sơ dữ liệu và thống kê mô tả của chuỗi mực nước hồ Huron (1875--1972).}
+\label{tab:h1_profile}
+\begin{tabular}{ll}
+\toprule
+\textbf{Chỉ tiêu} & \textbf{Giá trị} \\
+\midrule
+Nguồn dữ liệu & R \texttt{datasets}: \texttt{LakeHuron} (Brockwell \& Davis) \\
+Thời kỳ và tần suất & 1875--1972 (dữ liệu năm) \\
+Số quan sát ($n$) / Giá trị thiếu & $98$ / $0$ \\
+Đơn vị đo & \texttt{ft} (feet) \\
+Trung bình mẫu ($\bar{y}$) & $579{,}0041\text{ ft}$ \\
+Độ lệch chuẩn mẫu ($s$, mẫu số $n-1$) & $1{,}3183\text{ ft}$ \\
+Cực tiểu / Cực đại & $575{,}96\text{ ft}$ (năm 1964) / $581{,}86\text{ ft}$ (năm 1876) \\
+Tứ phân vị ($Q_1$ / Trung vị / $Q_3$) & $578{,}13$ / $579{,}12$ / $579{,}88\text{ ft}$ \\
+ACF mẫu trễ 1 / trễ 2 / trễ 3 & $0{,}8319$ / $0{,}6099$ / $0{,}4583$ \\
+PACF mẫu trễ 1 / trễ 2 / trễ 3 & $0{,}8319$ / $-0{,}2668$ / $0{,}1308$ \\
+Dải xấp xỉ 95\% ($\pm 1{,}96/\sqrt{n}$) & $\pm 0{,}1980$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/huron_h1_series_acf_pacf.png}
+\caption{Diễn biến mực nước hằng năm của hồ Huron (1875--1972) cùng ACF và PACF mẫu của mức gốc ($h = 1,\dots,20$ năm).}
+\label{fig:h1_series}
+\end{figure}
+
+\textbf{Nhận xét:}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Mức và xu thế chậm:} Mực nước trung bình là $579{,}00\text{ ft}$ (dao động $575{,}96\text{--}581{,}86\text{ ft}$), giảm chậm từ cuối thế kỷ XIX sang giữa thế kỷ XX xen kẽ các đợt phục hồi nhiều năm (1940--1952, 1965--1972).
+    \item \textbf{Tự tương quan mạnh:} ACF mức gốc khởi đầu rất cao ($\hat{\rho}(1) = 0{,}8319$) và vượt dải $\pm 0{,}1980$ liên tục ở trễ 1--9; PACF có gai dương lớn ở trễ 1 và gai âm ở trễ 2 ($-0{,}2668$).
+    \item \textbf{Chưa phù hợp giả thiết dừng quanh hằng số:} Trung bình dịch chuyển giảm dần kèm ACF tắt chậm cho thấy cần tách xu thế trước khi mô hình hóa phần dao động phụ thuộc.
+    \item \textbf{So với lý thuyết:} ACF suy giảm chậm qua nhiều trễ đúng với đặc trưng chuỗi có xu thế; tuy nhiên riêng ACF chưa đủ để kết luận nghiệm đơn vị nên cần khử xu thế ở H2 rồi mới xét phần dư.
+\end{itemize}
+
+% ==============================================================================
+\subsection*{H2. Khớp đường xu thế tuyến tính bằng OLS}
+
+Ta xét mô hình hồi quy xu thế tuyến tính theo năm đã quy tâm tại mốc 1920:
+\begin{equation}
+    Y_t = \beta_0 + \beta_1 x_t + u_t, \qquad x_t = a_t - 1920,
+    \label{eq:ols_trend}
+\end{equation}
+trong đó $a_t \in \{1875,\dots,1972\}$ là năm quan sát, $\beta_0$ là mực nước xu thế tại năm 1920 (\texttt{ft}), $\beta_1$ là tốc độ thay đổi trung bình mỗi năm (\texttt{ft/năm}), và $u_t$ là phần dao động quanh xu thế.
+
+\begin{theorybox}
+\textbf{Lý thuyết cần kiểm chứng:}
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt, topsep=2pt]
+    \item \textbf{Giả định của $\text{SE}_{\text{OLS}}$:} Công thức $\text{SE}(\hat{\beta}_1) = s_u / \sqrt{S_{xx}}$ giả định các sai số $u_t$ không tương quan với nhau.
+    \item \textbf{Hệ quả khi có tự tương quan:} Khi $u_t$ tự tương quan dương, cỡ mẫu hiệu dụng $n_{\text{eff}} < n$ khiến phương sai thực lớn hơn mức iid và làm $\text{SE}_{\text{OLS}}$ đánh giá thấp độ bất định.
+\end{itemize}
+\end{theorybox}
+
+Kết quả tổng hợp được trình bày ở Bảng~\ref{tab:h2_ols} và Hình~\ref{fig:h2_ols}.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả ước lượng đường xu thế OLS cho mực nước hồ Huron ($n=98$).}
+\label{tab:h2_ols}
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Tham số} & \textbf{Ước lượng} & \textbf{SE (OLS)} & \textbf{$t$-stat} & \textbf{$p$-value} & \textbf{KTC 95\% ($\hat{\beta} \pm 1{,}96\,\text{SE}$)} \\
+\midrule
+$\beta_0$ (năm 1920, \texttt{ft}) & $579{,}0888$ & $0{,}1150$ & $5033{,}51$ & $< 10^{-100}$ & $[578{,}8633;\; 579{,}3143]$ \\
+$\beta_1$ (độ dốc, \texttt{ft/năm}) & $-0{,}0242$ & $0{,}0040$ & $-6{,}00$ & $3{,}55\times 10^{-8}$ & $[-0{,}0321;\; -0{,}0163]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/huron_h2_ols_diagnostics.png}
+\caption{Đường xu thế OLS khớp trên dữ liệu mực nước hồ Huron, phần dư OLS $\hat{u}_t$, cùng ACF và PACF của phần dư OLS.}
+\label{fig:h2_ols}
+\end{figure}
+
+\textbf{Phân tích:}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Độ dốc xu thế:} Đường OLS ($R^2 = 27{,}25\%$, $s_u = 1{,}1303\text{ ft}$) ước lượng mức giảm trung bình $-0{,}0242\text{ ft/năm}$ (khoảng $0{,}24\text{ ft}$ mỗi thập kỷ, tức $2{,}35\text{ ft}$ cả giai đoạn).
+    \item \textbf{Phần dư còn phụ thuộc rất mạnh:} Phần dư $\hat{u}_t$ dao động thành cụm kéo dài ($\hat{\rho}_u(1) = 0{,}7616$, $\text{PACF}_u(2) = -0{,}2754$), kiểm định Ljung--Box bác bỏ hoàn toàn nhiễu trắng ($p < 10^{-13}$).
+    \item \textbf{Hệ quả lên suy luận:} Vì các năm liền kề mang thông tin trùng lặp ($n_{\text{eff}} < 98$), công thức $\text{SE}_{\text{OLS}}(\hat{\beta}_1) = 0{,}0040$ giả định sai số độc lập đã \emph{đánh giá thấp độ bất định thực}, làm khoảng tin cậy quá hẹp.
+    \item \textbf{Gợi ý mô hình sai số:} Dạng ACF giảm dần kết hợp PACF cắt sau trễ 2 hướng tới các ứng viên $\text{AR}(1)$, $\text{AR}(2)$, $\text{MA}(2)$ và $\text{ARMA}(1,1)$.
+    \item \textbf{So với lý thuyết:} Điều kiện không tương quan của $\text{SE}_{\text{OLS}}$ bị vi phạm; đúng như lý thuyết, $0{,}0040$ chỉ là mốc đối chiếu với SE đã tính phụ thuộc ở H3 ($0{,}0081$ với AR(2)).
+\end{itemize}
+
+% ==============================================================================
+\subsection*{H3. Ước lượng đồng thời xu thế với sai số ARMA}
+
+Giữ nguyên phương trình xu thế $m_t = \beta_0 + \beta_1(a_t - 1920)$, ta ước lượng đồng thời bằng cực đại hợp lý (MLE, \texttt{cov\_type="oim"}) trên cùng toàn mẫu $n = 98$ với năm cấu trúc sai số $u_t \sim \text{ARMA}(p, q)$: $\text{ARMA}(0,0)$ (OLS), $\text{AR}(1)$, $\text{AR}(2)$, $\text{MA}(2)$ và $\text{ARMA}(1,1)$.
+
+\begin{theorybox}
+\textbf{Lý thuyết cần kiểm chứng:}
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt, topsep=2pt]
+    \item \textbf{Ước lượng \& tiêu chí chọn mô hình:} Khớp đồng thời bằng MLE Gauss với
+    \[
+        \text{AIC} = -2\hat{\ell} + 2k, \qquad \text{BIC} = -2\hat{\ell} + k\ln n,
+    \]
+    trong đó $k$ tính cả hệ số hồi quy, các tham số AR/MA và $\sigma^2$.
+    \item \textbf{Điều kiện nhân quả của AR(2):} Thỏa $\phi_1 + \phi_2 < 1$, $\phi_2 - \phi_1 < 1$ và $|\phi_2| < 1$ (tương đương mọi nghiệm của $1 - \phi_1 z - \phi_2 z^2 = 0$ có $|z| > 1$).
+    \item \textbf{Khả nghịch \& tối giản ARMA:} Mọi nghiệm phần MA nằm ngoài vòng tròn đơn vị ($|z| > 1$) và không trùng nghiệm phần AR để tránh triệt tiêu nhân tử chung.
+\end{itemize}
+\end{theorybox}
+
+Kết quả đầy đủ cho cả 5 mô hình được tổng hợp ở Bảng~\ref{tab:h3_trend} và Bảng~\ref{tab:h3_models}.
+
+\begin{table}[H]
+\centering
+\caption{So sánh ước lượng hệ số xu thế, sai số chuẩn và khoảng tin cậy 95\% theo cấu trúc sai số ($n = 98$, MLE với \texttt{cov\_type="oim"}).}
+\label{tab:h3_trend}
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Mô hình} & $\hat{\beta}_0$ (\texttt{ft}) & $\text{SE}(\hat{\beta}_0)$ & $\hat{\beta}_1$ (\texttt{ft/năm}) & $\text{SE}(\hat{\beta}_1)$ & \textbf{KTC 95\% của $\beta_1$} & $p(\beta_1)$ \\
+\midrule
+OLS ($\text{ARMA}(0,0)$) & $579{,}0888$ & $0{,}1139$ & $-0{,}0242$ & $0{,}0040$ & $[-0{,}0320;\; -0{,}0164]$ & $<0{,}0001$ \\
+Trend + AR(1) & $579{,}1556$ & $0{,}3201$ & $-0{,}0204$ & $0{,}0105$ & $[-0{,}0410;\; +0{,}0002]$ & $0{,}0528$ \\
+\textbf{Trend + AR(2)} & $\mathbf{579{,}0994}$ & $\mathbf{0{,}2366}$ & $\mathbf{-0{,}0216}$ & $\mathbf{0{,}0081}$ & $\mathbf{[-0{,}0375;\; -0{,}0056]}$ & $\mathbf{0{,}0080}$ \\
+Trend + MA(2) & $579{,}0928$ & $0{,}1704$ & $-0{,}0227$ & $0{,}0059$ & $[-0{,}0342;\; -0{,}0111]$ & $0{,}0001$ \\
+Trend + ARMA(1,1) & $579{,}1113$ & $0{,}2629$ & $-0{,}0211$ & $0{,}0089$ & $[-0{,}0386;\; -0{,}0037]$ & $0{,}0176$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Tổng hợp log-likelihood, tiêu chí AIC/BIC, tham số động học, điều kiện nghiệm và hội tụ ($n_{\text{fit}} = 98$).}
+\label{tab:h3_models}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lrrrrrrrrrc}
+\toprule
+\textbf{Mô hình} & $k$ & $\ell$ & \textbf{AIC} & \textbf{BIC} & $\hat{\sigma}^2$ & \textbf{Tham số AR/MA} & $\min|z_{\text{AR}}|$ & $\min|z_{\text{MA}}|$ & \textbf{Hội tụ} \\
+\midrule
+OLS ($\text{ARMA}(0,0)$) & 3 & $-150{,}0478$ & $306{,}10$ & $313{,}85$ & $1{,}2515$ & -- & -- & -- & Có \\
+Trend + AR(1) & 4 & $-105{,}2251$ & $218{,}45$ & $228{,}79$ & $0{,}4965$ & $\hat{\phi}_1 = 0{,}7835$ & $1{,}2764$ & -- & Có \\
+\textbf{Trend + AR(2)} & \textbf{5} & $\mathbf{-101{,}1983}$ & $\mathbf{212{,}40}$ & $\mathbf{225{,}32}$ & $\mathbf{0{,}4566}$ & $\mathbf{\hat{\phi}_1 = 1{,}0048,\; \hat{\phi}_2 = -0{,}2913}$ & $\mathbf{1{,}8528}$ & -- & \textbf{Có} \\
+Trend + MA(2) & 5 & $-104{,}8758$ & $219{,}75$ & $232{,}68$ & $0{,}4926$ & $\hat{\theta}_1 = 0{,}9560,\; \hat{\theta}_2 = 0{,}4482$ & -- & $1{,}4936$ & Có \\
+Trend + ARMA(1,1) & 5 & $-101{,}1977$ & $212{,}40$ & $225{,}32$ & $0{,}4566$ & $\hat{\phi}_1 = 0{,}6526,\; \hat{\theta}_1 = 0{,}3566$ & $1{,}5323$ & $2{,}8040$ & Có \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\textbf{Phân tích:}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Độ bất định của độ dốc tăng mạnh:} Độ dốc vẫn âm ở mọi mô hình ($-0{,}0204$ đến $-0{,}0242\text{ ft/năm}$), nhưng $\text{SE}(\hat{\beta}_1)$ tăng gấp $2{,}0\text{--}2{,}6$ lần so với OLS (Bảng~\ref{tab:h3_trend}):
+    \begin{itemize}[leftmargin=1.2em]
+        \item \textbf{Trend + AR(1)} cho KTC 95\% hơi trùm qua $0$ ($p = 0{,}0528$).
+        \item Hai mô hình khớp tốt nhất là \textbf{AR(2)} và \textbf{ARMA(1,1)} vẫn giữ KTC 95\% hoàn toàn bên phía âm ($p = 0{,}0080$ và $0{,}0176$).
+    \end{itemize}
+    \item \textbf{So sánh AIC/BIC \& điều kiện nghiệm:} Cả 5 mô hình đều hội tụ, thỏa nhân quả và khả nghịch ($\min|z| > 1$, Bảng~\ref{tab:h3_models}); bổ sung sai số ARMA giúp giảm gần $94$ điểm AIC so với OLS ($306{,}10 \to 212{,}40$).
+    \item \textbf{AR(2) và ARMA(1,1) gần như tương đương:} Chênh lệch AIC chỉ là $0{,}0012$ đơn vị nên không phải ưu thế rõ rệt (cả hai vượt trội AR(1) và MA(2)). Các $p$-value sau khi chọn theo AIC cần diễn giải thận trọng (\emph{post-selection inference}).
+    \item \textbf{So với lý thuyết:} Các giá trị AIC/BIC và tham số ước lượng của \textbf{Trend + AR(2)} trùng khớp với bài giảng; nghiệm AR và MA của ARMA(1,1) nằm khác phía nên không triệt tiêu nhân tử.
+\end{itemize}
+
+% ==============================================================================
+\subsection*{H4. Kiểm tra cấu trúc còn sót (Chẩn đoán phần dư)}
+
+Ta kiểm tra phần dư đổi mới $\hat{\varepsilon}_t = y_t - \hat{y}_{t|t-1}$ và bình phương phần dư $\hat{\varepsilon}_t^2$ bằng kiểm định Ljung--Box tại $H = 10$ và $H = 20$ (Bảng~\ref{tab:h4_lb}), sử dụng bậc tự do hiệu chỉnh $df = H - p - q$ cho $\hat{\varepsilon}_t$ và $df = H$ cho $\hat{\varepsilon}_t^2$.
+
+\begin{theorybox}
+\textbf{Lý thuyết cần kiểm chứng:}
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt, topsep=2pt]
+    \item \textbf{Kiểm định Ljung--Box:} Phần dư đổi mới của mô hình phù hợp phải giống nhiễu trắng; với phần dư $\text{ARMA}(p, q)$, thống kê kiểm định là
+    \[
+        Q(H) = n(n+2)\sum_{h=1}^{H} \frac{\hat{\rho}_{\hat{\varepsilon}}(h)^2}{n - h} \;\dot{\sim}\; \chi^2_{H - p - q}
+    \]
+    (trừ $p+q$ bậc tự do do đã ước lượng tham số AR/MA).
+    \item \textbf{Kiểm tra bậc hai:} Kết hợp thêm biểu đồ Q--Q và ACF của $\hat{\varepsilon}_t^2$ để phát hiện sai lệch phân phối chuẩn hoặc hiệu ứng cụm biến động.
+\end{itemize}
+\end{theorybox}
+
+Kết quả đầy đủ cho cả 5 mô hình được trình bày ở Bảng~\ref{tab:h4_lb} và bộ hình chẩn đoán cho ba mô hình tiêu biểu ở Hình~\ref{fig:h4_diag}.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả kiểm định Ljung--Box trên phần dư đổi mới $\hat{\varepsilon}_t$ (với $df = H - p - q$) và bình phương phần dư $\hat{\varepsilon}_t^2$ ($df = H$).}
+\label{tab:h4_lb}
+\begin{tabular}{llrrrr}
+\toprule
+\textbf{Mô hình} & \textbf{Đối tượng} & \textbf{Trễ $H$} & \textbf{$df$} & \textbf{$Q(H)$} & \textbf{$p$-value} \\
+\midrule
+OLS ($\text{ARMA}(0,0)$) & Phần dư $\hat{\varepsilon}_t$ & 10 / 20 & 10 / 20 & $91{,}77$ / $107{,}82$ & $2{,}38\times 10^{-15}$ / $4{,}89\times 10^{-14}$ \\
+OLS ($\text{ARMA}(0,0)$) & Bình phương $\hat{\varepsilon}_t^2$ & 10 / 20 & 10 / 20 & $43{,}60$ / $68{,}73$ & $3{,}88\times 10^{-6}$ / $2{,}93\times 10^{-7}$ \\
+\midrule
+Trend + AR(1) & Phần dư $\hat{\varepsilon}_t$ & 10 / 20 & 9 / 19 & $12{,}26$ / $20{,}69$ & $0{,}1991$ / $0{,}3542$ \\
+Trend + AR(1) & Bình phương $\hat{\varepsilon}_t^2$ & 10 / 20 & 10 / 20 & $13{,}72$ / $21{,}56$ & $0{,}1859$ / $0{,}3648$ \\
+\midrule
+Trend + AR(2) & Phần dư $\hat{\varepsilon}_t$ & 10 / 20 & 8 / 18 & $3{,}95$ / $8{,}73$ & $0{,}8621$ / $0{,}9658$ \\
+Trend + AR(2) & Bình phương $\hat{\varepsilon}_t^2$ & 10 / 20 & 10 / 20 & $13{,}97$ / $22{,}02$ & $0{,}1745$ / $0{,}3396$ \\
+\midrule
+Trend + MA(2) & Phần dư $\hat{\varepsilon}_t$ & 10 / 20 & 8 / 18 & $10{,}82$ / $16{,}02$ & $0{,}2123$ / $0{,}5910$ \\
+Trend + MA(2) & Bình phương $\hat{\varepsilon}_t^2$ & 10 / 20 & 10 / 20 & $9{,}52$ / $17{,}38$ & $0{,}4833$ / $0{,}6283$ \\
+\midrule
+Trend + ARMA(1,1) & Phần dư $\hat{\varepsilon}_t$ & 10 / 20 & 8 / 18 & $3{,}78$ / $9{,}43$ & $0{,}8768$ / $0{,}9490$ \\
+Trend + ARMA(1,1) & Bình phương $\hat{\varepsilon}_t^2$ & 10 / 20 & 10 / 20 & $12{,}90$ / $19{,}89$ & $0{,}2293$ / $0{,}4651$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/huron_h4_diagnostics.png}
+\caption{Chẩn đoán phần dư đổi mới của ba mô hình nổi bật: Trend + AR(1), Trend + AR(2) và Trend + ARMA(1,1).}
+\label{fig:h4_diag}
+\end{figure}
+
+\textbf{Phân tích:}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Tự tương quan tuyến tính:} Phần dư OLS vi phạm nặng ($p < 10^{-13}$). Với \textbf{Trend + AR(1)}, dù Ljung--Box chưa bác bỏ ở mức 5\%, ACF phần dư (Hình~\ref{fig:h4_diag}) vẫn lộ rõ một gai vượt dải tại trễ 1.
+    \item \textbf{AR(2) và ARMA(1,1) làm sạch tốt:} Toàn bộ gai ACF phần dư nằm gọn trong dải $\pm 0{,}198$, với $p$-value Ljung--Box rất cao ($0{,}86\text{--}0{,}97$).
+    \item \textbf{Phân phối \& cụm biến động:} QQ-plot bám sát đường chéo chuẩn tắc (chỉ lệch nhẹ ở vài năm đột biến đuôi trên); Ljung--Box trên $\hat{\varepsilon}_t^2$ không bác bỏ ($p > 0{,}17$), chưa thấy cụm biến động kéo dài.
+    \item \textbf{Giới hạn suy luận:} Chưa bác bỏ Ljung--Box không chứng minh mô hình ``đúng tuyệt đối'', mà chỉ cho thấy không còn tự tương quan tuyến tính rõ tại $H = 10, 20$ trên $n = 98$.
+    \item \textbf{So với lý thuyết:} Với \textbf{Trend + AR(2)}, $Q(10) = 3{,}95$ ($df = 8$, $p = 0{,}86$) khớp giá trị Python trong bài giảng (so với $3{,}93$ ở R), xác nhận phần dư đạt dạng nhiễu trắng ở các trễ xét.
+\end{itemize}
+
+% ==============================================================================
+\subsection*{H5. Đối chiếu công thức và đánh giá dự báo ngoài mẫu}
+
+\subsubsection*{5A. Đối chiếu công thức tự tính với thư viện}
+
+\begin{theorybox}
+\textbf{Lý thuyết cần kiểm chứng:}
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt, topsep=2pt]
+    \item \textbf{Dự báo \& bất định với $\text{AR}(1)$ dừng:} Dự báo $h$ bước là $\hat{Y}_{T+h|T} = m_{T+h} + \phi^h u_T$ với phương sai
+    \[
+        V_h = \sigma^2 \frac{1 - \phi^{2h}}{1 - \phi^2},
+    \]
+    và sai số chuẩn của trung bình mẫu bị nhân thêm hệ số $\sqrt{(1+\phi)/(1-\phi)}$ so với trường hợp iid.
+    \item \textbf{Đánh giá ngoài mẫu:} Phải chia theo thứ tự thời gian, tính MAE, RMSE, MASE và so với mốc chuẩn naive trên cùng tập đích.
+\end{itemize}
+\end{theorybox}
+
+Để kiểm chứng quy ước tính toán, ta thay số trực tiếp vào các công thức giải tích và đối chiếu với output của \texttt{statsmodels 0.15.0} (Bảng~\ref{tab:h5_verify}).
+
+\begin{table}[H]
+\centering
+\caption{Bảng đối chiếu các đại lượng tự tính theo công thức với kết quả thư viện \texttt{statsmodels}.}
+\label{tab:h5_verify}
+\begin{tabular}{llrrr}
+\toprule
+\textbf{Hạng mục} & \textbf{Công thức} & \textbf{Tự tính} & \textbf{Thư viện} & \textbf{Sai khác} \\
+\midrule
+ACF mức gốc trễ $h = 1$ & (I.8) mẫu số $n$ & $0{,}831911$ & $0{,}831911$ & $0{,}00$ \\
+ACF mức gốc trễ $h = 2$ & (I.8) mẫu số $n$ & $0{,}609937$ & $0{,}609937$ & $1{,}11\times 10^{-16}$ \\
+ACF mức gốc trễ $h = 3$ & (I.8) mẫu số $n$ & $0{,}458251$ & $0{,}458251$ & $1{,}11\times 10^{-16}$ \\
+ACF mức gốc trễ $h = 5$ & (I.8) mẫu số $n$ & $0{,}325554$ & $0{,}325554$ & $5{,}55\times 10^{-17}$ \\
+AIC của Trend + AR(2) & (I.26) & $212{,}396535$ & $212{,}396535$ & $0{,}00$ \\
+BIC của Trend + AR(2) & (I.26) & $225{,}321372$ & $225{,}321372$ & $0{,}00$ \\
+AR(1) dự báo điểm $h=1$ (1973, \texttt{ft}) & (I.15) & $579{,}535876$ & $579{,}535876$ & $0{,}00$ \\
+AR(1) phương sai $V_1$ ($\text{ft}^2$) & (I.16) & $0{,}496515$ & $0{,}496515$ & $5{,}55\times 10^{-17}$ \\
+AR(1) dự báo điểm $h=5$ (1977, \texttt{ft}) & (I.15) & $578{,}543891$ & $578{,}543891$ & $0{,}00$ \\
+AR(1) phương sai $V_5$ ($\text{ft}^2$) & (I.16) & $1{,}173702$ & $1{,}173702$ & $0{,}00$ \\
+ARMA(1,1) dự báo $h=1$ (1973, \texttt{ft}) & (I.25) & $579{,}378852$ & $579{,}378852$ & $0{,}00$ \\
+Hệ số nhân $\text{SE}_{\text{AR1}}(\bar{X})$ & (I.17) & $2{,}869981$ & -- & -- \\
+$\text{SE}_{\text{AR1}}(\bar{X})$ so với $\text{SE}_{\text{iid}}(\bar{X})$ (\texttt{ft}) & (I.17) & $0{,}327501$ & $0{,}114113$ & $+0{,}213389$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mọi sai khác giữa tự tính và thư viện đều bằng $0$ đến sai số dấu phẩy động ($\le 1{,}11\times 10^{-16}$). Cần lưu ý công thức (I.17) chỉ minh họa sự phóng đại bất định của \emph{trung bình} một thành phần AR(1) dừng; suy luận cho độ dốc $\beta_1$ vẫn phải lấy trực tiếp từ mô hình hồi quy có sai số phụ thuộc như ở Mục H3.
+
+\subsubsection*{5B. Đánh giá dự báo ngoài mẫu cuốn chiếu một bước ($h = 1$)}
+
+Theo thiết kế chia thời gian ở Bảng 2 của tài liệu:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Cửa sổ cuốn chiếu:} Huấn luyện ban đầu \textbf{78 năm} (1875--1952) và kiểm định \textbf{20 năm cuối} (1953--1972). Tại mỗi gốc $T \in \{1952,\dots,1971\}$, mô hình chỉ dùng dữ liệu $\le T$ để ước lượng lại và dự báo $T+1$.
+    \item \textbf{Quy tắc chọn theo AIC quá khứ:} Bên cạnh các cấu hình khóa, ta xét \textbf{Trend + ARMA (AIC)} chọn ứng viên trong $\{\text{AR}(1), \text{AR}(2), \text{MA}(2), \text{ARMA}(1,1)\}$ chỉ trên dữ liệu $\le T$ (chọn ARMA(1,1) 19/20 gốc, AR(2) 1/20 gốc; không có gốc nào lỗi hội tụ).
+\end{itemize}
+Kết quả so sánh đầy đủ giữa 7 phương pháp được tổng hợp ở Bảng~\ref{tab:h5_metrics} và Hình~\ref{fig:h5_rolling}.
+
+\begin{table}[H]
+\centering
+\caption{Đánh giá dự báo cuốn chiếu một bước ($h=1$) giai đoạn 1953--1972 ($m = 20$ gốc hợp lệ, đơn vị \texttt{ft}, đại lượng dự báo: trung bình kỳ vọng).}
+\label{tab:h5_metrics}
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Mô hình} & \textbf{Số gốc $m$} & \textbf{MAE (\texttt{ft})} & \textbf{RMSE (\texttt{ft})} & \textbf{MASE} & \textbf{Bao phủ 95\%} & \textbf{Độ rộng TB (\texttt{ft})} \\
+\midrule
+Naive & 20 & $0{,}6845$ & $0{,}8110$ & $1{,}2226$ & -- & -- \\
+Drift & 20 & $0{,}6849$ & $0{,}8157$ & $1{,}2233$ & -- & -- \\
+Trend OLS & 20 & $1{,}2196$ & $1{,}4434$ & $2{,}1784$ & $95\%$ (19/20) & $4{,}4187$ \\
+Trend + AR(1) & 20 & $0{,}6147$ & $0{,}7769$ & $1{,}0980$ & $90\%$ (18/20) & $2{,}7107$ \\
+\textbf{Trend + AR(2)} & \textbf{20} & $\mathbf{0{,}5939}$ & $\mathbf{0{,}7700}$ & $\mathbf{1{,}0608}$ & $\mathbf{90\%}$ (18/20) & $\mathbf{2{,}5850}$ \\
+Trend + ARMA(1,1) & 20 & $0{,}6169$ & $0{,}7825$ & $1{,}1018$ & $90\%$ (18/20) & $2{,}5749$ \\
+Trend + ARMA (AIC) & 20 & $0{,}6237$ & $0{,}7862$ & $1{,}1141$ & $90\%$ (18/20) & $2{,}5748$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/huron_h5_rolling_forecast.png}
+\caption{Dự báo cuốn chiếu một bước ($h=1$) giai đoạn 1953--1972 của Naive, Trend OLS và Trend + AR(2) kèm khoảng dự báo 95\%.}
+\label{fig:h5_rolling}
+\end{figure}
+
+\textbf{Phân tích kết quả dự báo:}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Trend OLS kém hơn cả Naive:} OLS có $\text{MAE} = 1{,}2196\text{ ft}$ (gần gấp đôi Naive $0{,}6845\text{ ft}$) vì kéo dự báo về đường xu thế dài hạn mà bỏ qua quán tính mạnh của độ lệch hiện tại $Y_T - \hat{m}_T$.
+    \item \textbf{Hiệu quả của sai số ARMA:} Tất cả mô hình có sai số ARMA đều cải thiện rõ so với Naive, Drift và OLS (Bảng~\ref{tab:h5_metrics}):
+    \begin{itemize}[leftmargin=1.2em]
+        \item \textbf{Trend + AR(2)} đạt sai số thấp nhất ($\text{MAE} = 0{,}5939\text{ ft}$, giảm $13{,}2\%$ so với Naive), nhưng chỉ nhỉnh hơn AR(1) và ARMA(1,1) khoảng $0{,}02\text{ ft}$.
+        \item Quy tắc không nhìn trước tương lai \textbf{Trend + ARMA (AIC)} ($\text{MAE} = 0{,}6237\text{ ft}$) vẫn vượt rõ Naive và OLS.
+    \end{itemize}
+    \item \textbf{Vì sao $\text{MASE} = 1{,}0608 > 1$ dù thắng Naive:} Mẫu số $Q_1 = 0{,}5599\text{ ft}$ đo biến động của giai đoạn huấn luyện (1875--1952) vốn nhỏ hơn giai đoạn kiểm định (1953--1972); đánh giá thắng/thua phải so trực tiếp trên cùng tập đích.
+    \item \textbf{Khoảng dự báo 95\%:} AR(2) và ARMA(1,1) đạt bao phủ $90\%$ (18/20 năm) với độ rộng trung bình $2{,}58\text{ ft}$, hẹp hơn $41{,}5\%$ so với OLS ($4{,}42\text{ ft}$).
+    \item \textbf{So với lý thuyết:} Công thức AR(1) khớp thư viện đến $10^{-16}$ (Bảng~\ref{tab:h5_verify}); kết quả xác nhận mô hình hóa phụ thuộc cải thiện dự báo ngắn hạn, dù $m = 20$ gốc khiến chênh lệch nhỏ giữa các mô hình ARMA chưa tách biệt thực chất.
+\end{itemize}
+
+% ==============================================================================
+\subsection*{KẾT LUẬN CHUNG VÀ GIỚI HẠN (BÀI 11A -- HỒ HURON)}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Xu thế và phụ thuộc:} Mực nước hồ Huron (1875--1972) có xu thế giảm chậm khoảng $-0{,}021$ đến $-0{,}024\text{ ft/năm}$, đi kèm tự tương quan dương mạnh giữa các năm liên tiếp.
+    \item \textbf{Hệ quả khi bỏ qua tự tương quan:} Dùng OLS làm SE của độ dốc bị đánh giá thấp hơn gấp đôi ($0{,}0040$ so với $0{,}0081$ ở AR(2)) và dự báo một bước kém hơn cả Naive; khi tính cả sai số phụ thuộc, xu thế giảm vẫn có ý nghĩa thống kê ở AR(2) và ARMA(1,1).
+    \item \textbf{Lựa chọn cân bằng:} \textbf{Trend + AR(2)} phù hợp nhất về mặt diễn giải lẫn dự báo ngắn hạn ($\text{MAE} = 0{,}5939\text{ ft}$), phần dư sạch tự tương quan theo Ljung--Box, dù tương đương sát nút với ARMA(1,1) và quy tắc \textbf{ARMA (AIC)}.
+    \item \textbf{Phạm vi và giới hạn:} Không suy diễn nguyên nhân thủy văn hay ngoại suy tuyến tính xa chỉ từ chuỗi đơn biến lịch sử; tập kiểm định chỉ có $m = 20$ năm nên chênh lệch nhỏ giữa các mô hình ARMA chưa đủ làm bằng chứng vượt trội tuyệt đối.
+\end{enumerate}

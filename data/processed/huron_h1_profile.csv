@@ -1,0 +1,14 @@
+﻿Chỉ tiêu,Giá trị
+Nguồn dữ liệu,R datasets: LakeHuron (Brockwell & Davis)
+Thời kỳ,1875–1972 (dữ liệu năm)
+Số quan sát (n),98
+Số giá trị thiếu,0
+Đơn vị,ft (feet)
+Trung bình mẫu,579.0041 ft
+Độ lệch chuẩn mẫu (ddof=1),1.3183 ft
+Cực tiểu,575.96 ft (năm 1964)
+Q1 / Trung vị / Q3,578.13 / 579.12 / 579.88 ft
+Cực đại,581.86 ft (năm 1876)
+ACF trễ 1 / 2 / 3,0.8319 / 0.6099 / 0.4583
+PACF trễ 1 / 2 / 3,0.8319 / -0.2668 / 0.1308
+Dải xấp xỉ 95% (±1.96/√n),±0.1980

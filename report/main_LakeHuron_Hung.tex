@@ -1,0 +1,95 @@
+\UseRawInputEncoding
+\PassOptionsToPackage{dvipsnames,table}{xcolor}
+\documentclass[12pt, a4paper]{article}
+
+\usepackage{tcolorbox}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{indentfirst}
+
+% --- CÀI ĐẶT GÓI ---
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
+
+% Gói toán học
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{bm}
+\usepackage{cases}
+\usepackage{setspace}
+\onehalfspacing
+
+% --- GÓI TRÌNH BÀY ---
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=RoyalBlue,
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.2}
+\allowdisplaybreaks
+
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\E}{\mathbb{E}}
+
+\definecolor{bkblue}{RGB}{0,51,153}
+\definecolor{boxbg}{RGB}{244,247,252}
+
+\newtcolorbox{theorybox}{
+    colback=boxbg,
+    colframe=bkblue!60,
+    boxrule=0.6pt,
+    arc=3pt,
+    left=8pt,
+    right=8pt,
+    top=6pt,
+    bottom=6pt
+}
+
+% --- CUSTOM HEAD AND FOOT ---
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\setlength{\headheight}{40pt}
+\pagestyle{fancy}
+\fancyhead{}
+\fancyhead[L]{
+ \begin{tabular}{rl}
+    \begin{picture}(25,15)(0,0)
+    \put(0,-8){\includegraphics[width=8mm, height=8mm]{figures/Logo BK.png}}
+   \end{picture}&
+	\begin{tabular}{l}
+		\textcolor{blue}{\textbf{ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}}\\
+		\textbf{TRƯỜNG ĐẠI HỌC BÁCH KHOA}
+	\end{tabular}
+ \end{tabular}
+}
+\fancyhead[R]{
+	\begin{tabular}{r}
+		\footnotesize \textbf{\textcolor{bkblue}{BÀI THỰC HÀNH 11A}}\\
+		\footnotesize \textbf{Hồ Huron (LakeHuron)}
+	\end{tabular}
+}
+\fancyfoot{}
+\fancyfoot[L]{\scriptsize \ttfamily \textcolor{blue}{Mô Hình Thống Kê, AS3179, Học kỳ 261}}
+\fancyfoot[R]{\scriptsize \ttfamily Trang {\thepage}/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+\begin{document}
+
+\input{huron_body}
+
+\end{document}
