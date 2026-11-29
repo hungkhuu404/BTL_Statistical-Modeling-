@@ -1,0 +1,164 @@
+\UseRawInputEncoding
+\documentclass[12pt, a4paper]{article}
+%\documentclass[12pt,a4paper,oneside]{book}
+
+
+\usepackage{makecell}
+\usepackage{tcolorbox}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{indentfirst} %Thụt đầu dòng
+\usepackage{pdfpages} %Chèn PDF
+
+% --- CÀI ĐẶT GÓI ---
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc} % Encoding tiếng Việt
+\usepackage[vietnamese]{babel}
+\usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry} % Căn lề
+
+% Gói toán học
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{bm} % Cho ký tự math bold (ví dụ \bm{\Sigma})
+\usepackage{cases} % Cho hệ phương trình
+\usepackage{hyperref}
+\usepackage{setspace}
+\onehalfspacing
+
+% --- GÓI ĐỊNH DẠNG MÃ GIẢ ---
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{xcolor}
+
+
+
+% --- TÙY CHỈNH GIAO DIỆN THUẬT TOÁN ---
+\algrenewcommand\algorithmiccomment[1]{\hfill\textcolor{gray}{// #1}}
+\algrenewcommand\textproc{\textbf} % In đậm tên hàm/thủ tục
+\newcommand{\Input}{\textbf{Đầu vào: }}
+\newcommand{\Output}{\textbf{Đầu ra: }}
+
+% --- ĐỊNH NGHĨA MÀU VÀ KHUNG ---
+\definecolor{algobg}{RGB}{247,248,250}
+\definecolor{algoline}{RGB}{180,180,180}
+\definecolor{algoTitle}{RGB}{0,51,153} % Royal Blue đậm
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% ĐỊNH NGHĨA TOÁN TỬ
+\DeclareMathOperator{\Var}{Var} % Toán tử Phương sai
+\DeclareMathOperator{\E}{\mathbb{E}} % Toán tử Kỳ vọng
+
+
+% Gói trình bày
+\usepackage{booktabs} % Cho bảng đẹp
+\usepackage{graphicx}
+\usepackage[dvipsnames]{xcolor} % Thêm màu sắc
+\usepackage{listingsutf8}  % Để chèn code
+\usepackage{tabularx} % Bảng
+\usepackage{array}  % Căn chỉnh tốt hơn
+\usepackage[table]{xcolor}
+
+% Gói cho link
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=RoyalBlue,
+}
+\usepackage{enumitem}
+
+\renewcommand{\arraystretch}{1.2} % Giãn cách dòng trong ma trận
+\allowdisplaybreaks % Cho phép ngắt trang giữa các phương trình dài
+
+% --- ĐỊNH NGHĨA KÝ HIỆU ---
+% Định nghĩa vector và ma trận in đậm
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\matr}[1]{\bm{#1}}
+\newcommand{\vecOne}{\mathbf{1}} % Vector số 1
+
+% --- ĐỊNH NGHĨA LỆNH TẮT ---
+\newcommand{\R}{\mathbb{R}} % Tập số thực
+\newcommand{\grad}{\nabla} % Gradient
+\newcommand{\hess}{H} % Hessian (sử dụng H thay vì Hf cho ngắn gọn)
+\newcommand{\mat}[1]{\bm{#1}} % Ma trận (chữ đậm, nghiêng)
+\newcommand{\trans}{^T} % Chuyển vị
+% Định nghĩa màu pastel nhạt
+\definecolor{lightgray}{gray}{0.95}
+
+% --- CẤU HÌNH CHO CODE (LISTINGS) ---
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.98,0.98,0.98}
+\definecolor{bluecolor}{HTML}{F0F8FF}
+
+
+\lstdefinestyle{pythonstyle}{
+    backgroundcolor=\color{bluecolor},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    language=Python
+}
+
+\lstset{style=pythonstyle}
+
+% =======================================================
+% --- CUSTOM HEAD AND FOOT ---
+% =======================================================
+
+% Header and footer customization
+\usepackage{fancyhdr} % Custom headers/footers
+\usepackage{lastpage} % Reference to last page
+\setlength{\headheight}{40pt}
+\pagestyle{fancy}
+\fancyhead{} % clear all header fields
+\fancyhead[L]{
+ \begin{tabular}{rl}
+    \begin{picture}(25,15)(0,0)
+    \put(0,-8){\includegraphics[width=8mm, height=8mm]{Images/Logo BK.png}}
+    %\put(0,-8){\epsfig{width=10mm,figure=hcmut.eps}}
+   \end{picture}&
+	%\includegraphics[width=8mm, height=8mm]{hcmut.png} & %
+	\begin{tabular}{l}
+		\textcolor{blue}{\textbf{ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}}\\ 
+		\textbf{\bf  TRƯỜNG ĐẠI HỌC BÁCH KHOA}
+	\end{tabular} 	
+ \end{tabular}
+}
+\fancyhead[R]{
+	\begin{tabular}{l}
+		\tiny \bf \\
+		\tiny \bf 
+	\end{tabular}  }
+\fancyfoot{} % clear all footer fields
+\fancyfoot[L]{\scriptsize \ttfamily \textcolor{blue}{Mô Hình Thống Kê, AS3179, Học kỳ 261}}
+\fancyfoot[R]{\scriptsize \ttfamily Page {\thepage}/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+
+\begin{document}
+
+\section*{NỘI DUNG}
+
+% ================= 12B. AIRPASSENGERS (Hưng) =================
+\input{air_body}
+
+\end{document}

@@ -1,0 +1,443 @@
+\subsection*{12B. Hành khách hàng không quốc tế (AirPassengers)}
+\sloppy
+
+\textbf{Câu hỏi cần giải quyết.} (i) Log và sai phân mùa vụ xử lý được những đặc điểm nào của chuỗi? (ii) Mô hình airline SARIMA$(0,1,1)(0,1,1)_{12}$ có phù hợp với cấu trúc của chuỗi sau biến đổi và có dự báo tốt hơn seasonal naive không? (iii) Kết luận khác nhau thế nào giữa dự báo 24 tháng từ một gốc và dự báo cuốn chiếu?
+
+\textbf{Mô tả và xử lý dữ liệu.}
+\begin{itemize}
+    \item \textbf{Nguồn:} bộ dữ liệu \texttt{AirPassengers} trong gói \texttt{datasets} của R (Box \& Jenkins), xuất ra tệp \texttt{AirPassengers.csv} (bản Rdatasets) do nhóm cung cấp.
+    \item \textbf{Đơn vị quan sát:} một tháng, từ 01/1949 đến 12/1960 ($n=144$). \textbf{Biến đáp ứng:} $Y_t$ là tổng số hành khách hàng không quốc tế trong tháng, đơn vị \emph{nghìn người}. Không có biến giải thích nào khác.
+    \item \textbf{Tiền xử lý:} bỏ cột \texttt{rownames}; cột \texttt{time} trong tệp là năm thập phân (1949, 1949,0833,~\dots) nên được thay bằng chỉ số tháng 01/1949--12/1960 (đúng như ô đọc dữ liệu trong khung code chung). Không có giá trị thiếu, mọi giá trị đều dương, nên lấy được log. Mô hình làm việc trên $Z_t=\log Y_t$ (log tự nhiên); mọi dự báo được đổi ngược về nghìn người.
+    \item \textbf{Chia thời gian (Bảng 2 của đề):} huấn luyện/phát triển 01/1949--12/1958 (120 tháng), kiểm định 01/1959--12/1960 (24 tháng). Mọi lựa chọn biến đổi và cấu hình ở A2--A4 chỉ dùng 120 tháng đầu.
+    \item \textbf{Tái lập:} toàn bộ kết quả được tạo bởi mục 3.2 trong notebook \texttt{12B\_AirPassengers\_Hung.ipynb} (ô thiết lập 12B và các ô A1--A6), Python 3.13 với \texttt{statsmodels} 0.14.6 và \texttt{seed} 3179. Các bảng số được lưu thành tệp \texttt{air\_*.csv}, các hình được lưu thành tệp \texttt{air\_*.png}. Đề chạy ví dụ bằng \texttt{statsmodels} 0.15.0; các số tái lập ở đây khớp ví dụ của đề đến 4 chữ số có nghĩa (sai khác chỉ ở chữ số cuối, xem A3 và A5).
+\end{itemize}
+
+%--------------------------------------------------------------------
+\subsubsection*{A1. Mô tả mức và mùa vụ}
+
+\textbf{Lý thuyết cần kiểm chứng.} Nếu chuỗi có dạng nhân $Y_t = T_t \cdot S_t \cdot I_t$ (xu thế $\times$ mùa vụ $\times$ nhiễu) thì biên độ mùa vụ trên thang gốc tỉ lệ với mức, còn trên thang log $Z_t = \log T_t + \log S_t + \log I_t$ các thành phần trở thành cộng và biên độ mùa vụ gần như không đổi. Đây là lý do thử log trước khi sai phân (Mục I.3).
+
+\textbf{Cách triển khai.} Kiểm tra đủ 144 tháng liên tiếp và dữ liệu dương; tính thống kê mô tả cho toàn mẫu, phần huấn luyện và phần kiểm định; tính biên độ (max $-$ min) của từng năm trên thang gốc và thang log; tính chỉ số mùa vụ trên log bằng độ lệch của $Z_t$ so với trung bình log của chính năm đó, lấy trung bình theo tháng.
+
+\begin{lstlisting}
+yearly = panel.groupby("year").agg(mean=("y","mean"), min=("y","min"), max=("y","max"), ...)
+yearly["range"] = yearly["max"] - yearly["min"]          # bien do thang goc
+yearly["range_log"] = yearly["zmax"] - yearly["zmin"]    # bien do thang log
+panel["z_dev"] = panel["z"] - panel.groupby("year")["z"].transform("mean")
+\end{lstlisting}
+
+Dữ liệu có đủ 144 tháng liên tiếp từ 01/1949 đến 12/1960, không có giá trị thiếu, mọi giá trị đều dương.
+
+\begin{table}[H]
+\centering
+\caption{Thống kê mô tả AirPassengers (nghìn người; SD dùng mẫu số $n-1$)}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+Phần mẫu & Thời kỳ & $n$ & Trung bình & SD & Min (tháng) & Max (tháng) \\
+\midrule
+Toàn bộ    & 01/1949--12/1960 & 144 & 280,30 & 119,97 & 104 (11/1949) & 622 (07/1960) \\
+Huấn luyện & 01/1949--12/1958 & 120 & 245,91 & 94,94  & 104 (11/1949) & 505 (08/1958) \\
+Kiểm định  & 01/1959--12/1960 & 24  & 452,25 & 76,28  & 342 (02/1959) & 622 (07/1960) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/air_A1_series.png}
+\caption{AirPassengers trên thang gốc (trên) và thang log tự nhiên (dưới). Đường đứt đánh dấu đầu tập kiểm định 01/1959.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/air_A1_seasonal.png}
+\caption{Mùa vụ: trái, mức gốc theo tháng của từng năm; phải, độ lệch của $\log Y_t$ so với trung bình log của năm đó (đường đen là trung bình qua các năm).}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Biên độ mùa vụ theo năm trên hai thang đo (một số năm tiêu biểu)}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Năm & Trung bình năm & Biên độ gốc (max$-$min) & Biên độ log & Biên độ gốc / trung bình \\
+\midrule
+1949 & 126,7 & 44  & 0,353 & 0,35 \\
+1952 & 197,0 & 71  & 0,347 & 0,36 \\
+1955 & 284,0 & 131 & 0,446 & 0,46 \\
+1958 & 381,0 & 195 & 0,488 & 0,51 \\
+1960 & 476,2 & 232 & 0,467 & 0,49 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Nhận xét.}
+\begin{itemize}
+    \item \textbf{Xu thế:} trung bình năm tăng từ 126,7 (1949) lên 476,2 nghìn người (1960), gần gấp 3,8 lần. Trung bình phần kiểm định (452,25) cao hơn hẳn phần huấn luyện (245,91), nên mọi phương pháp dự báo phải ngoại suy được xu thế.
+    \item \textbf{Mùa vụ năm:} đỉnh vào tháng 7--8 (cao hơn trung bình năm khoảng $+24{,}6\%$ và $+24{,}7\%$ theo chỉ số log), đáy vào tháng 11 ($-16{,}1\%$), tháng 2 ($-14{,}2\%$) và tháng 1 ($-13{,}1\%$). Mẫu hình này lặp lại ở cả 12 năm (hình bên phải).
+    \item \textbf{Biên độ tăng theo mức:} trên thang gốc, biên độ năm tăng từ 44 lên 232 (gấp 5,3 lần), và tương quan giữa trung bình năm với biên độ năm là $r=0{,}991$ ($p=4{,}8\times10^{-10}$). Trên thang log, biên độ chỉ dao động trong khoảng 0,32--0,49 (gấp tối đa 1,55 lần). Tương quan trên thang log vẫn dương ($r=0{,}776$, $p=0{,}003$): log làm biên độ \emph{ổn định hơn nhiều} nhưng chưa hằng tuyệt đối, vì biên độ log của các năm sau 1953 nhỉnh hơn các năm đầu.
+\end{itemize}
+
+\textbf{So với lý thuyết.} Kết quả phù hợp với dạng nhân: biên độ mùa vụ tỉ lệ gần đúng với mức (tỉ số biên độ/trung bình chỉ đi từ 0,35 lên khoảng 0,5), nên log là phép biến đổi hợp lý. Vì biên độ log chưa hằng hoàn toàn, vẫn phải chẩn đoán phần dư sau khi khớp (A4) thay vì coi log đã giải quyết hết vấn đề phương sai.
+
+%--------------------------------------------------------------------
+\subsubsection*{A2. Tạo và so các chuỗi đã biến đổi}
+
+\textbf{Lý thuyết cần kiểm chứng.} Với $Z_t=\log Y_t$: sai phân thường $\Delta Z_t=Z_t-Z_{t-1}$ khử xu thế (I.3); sai phân mùa vụ $\Delta_{12}Z_t=Z_t-Z_{t-12}$ khử mùa vụ năm (I.5); sai phân kép $W_t=\Delta\Delta_{12}Z_t$ khử cả hai (I.6) và còn $144-13=131$ điểm, hay $120-13=107$ điểm trên tập huấn luyện. Dấu hiệu cần thêm sai phân: ACF giảm rất chậm (ở trễ 1 nếu còn xu thế/nghiệm đơn vị, ở các trễ 12, 24, 36 nếu còn mùa vụ). Dấu hiệu sai phân quá mức: SD của chuỗi tăng lên sau khi sai phân thêm, ACF trễ 1 gần $-0{,}5$ và hệ số MA gần $-1$. ADF ($H_0$: có nghiệm đơn vị) và KPSS ($H_0$: dừng) đọc theo bảng bốn trường hợp ở Mục I.12. ADF thông thường không kiểm định riêng nghiệm đơn vị mùa vụ.
+
+\textbf{Cách triển khai.} Chỉ dùng 120 tháng phát triển. Tạo bốn chuỗi, vẽ chuỗi cùng ACF/PACF đến trễ 36; tính SD và ACF ở trễ 1, 12, 24, 36; chạy ADF (chọn trễ bằng AIC, \texttt{autolag="AIC"}) và KPSS (băng thông \texttt{nlags="auto"}). Với $Z_t$ chạy cả hai cấu hình ``chặn'' (\texttt{c}) và ``chặn + xu thế'' (\texttt{ct}); ba chuỗi sai phân dùng cấu hình \texttt{c}.
+
+\begin{lstlisting}
+air_trans = {"Z": z, "dZ": z.diff(), "D12Z": z.diff(12), "dD12Z": z.diff(12).diff()}
+adf = adfuller(s, regression=reg, autolag="AIC")
+kp  = kpss(s, regression=reg, nlags="auto")
+\end{lstlisting}
+
+\textbf{Đối chiếu ví dụ của đề.} Thư viện cho $\Delta_{12}Z_{13}=0{,}02643$ và $W_{14}=0{,}03916$, trùng với phép tính tay $\log115-\log112$ và $(\log126-\log118)-(\log115-\log112)$ ở Mục I.3.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/air_A2_transforms.png}
+\caption{Bốn chuỗi trên tập phát triển 1949--1958 (cột trái), ACF (giữa) và PACF (phải) đến trễ 36 tháng; vùng tô là dải 95\%.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Số quan sát, SD và ACF của các chuỗi đã biến đổi (tập phát triển)}
+\begin{tabular}{lrrrrrr}
+\toprule
+Chuỗi & $n$ & SD & ACF(1) & ACF(12) & ACF(24) & ACF(36) \\
+\midrule
+$Z_t$                 & 120 & 0,3917 & 0,946      & 0,734      & 0,434      & 0,184 \\
+$\Delta Z_t$          & 119 & 0,1058 & 0,183      & 0,814      & 0,690      & 0,611 \\
+$\Delta_{12}Z_t$      & 108 & 0,0660 & 0,732      & $-$0,238   & $-$0,099   & $-$0,222 \\
+$\Delta\Delta_{12}Z_t$& 107 & 0,0462 & $-$0,328   & $-$0,406   & $-$0,028   & 0,033 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{ADF và KPSS trên tập phát triển (KPSS chỉ có bảng tra trong $[0{,}01;\,0{,}10]$)}
+\begin{tabular}{llrrrrrl}
+\toprule
+Chuỗi & Cấu hình & ADF & $p$ ADF & Trễ ADF & KPSS & Trễ KPSS & $p$ KPSS \\
+\midrule
+$Z_t$                  & c  & $-$1,925 & 0,321  & 13 & 1,744 & 6 & $<0{,}01$ \\
+$Z_t$                  & ct & $-$1,575 & 0,802  & 13 & 0,061 & 4 & $>0{,}10$ \\
+$\Delta Z_t$           & c  & $-$2,343 & 0,158  & 12 & 0,030 & 1 & $>0{,}10$ \\
+$\Delta_{12}Z_t$       & c  & $-$1,751 & 0,405  & 12 & 0,327 & 5 & $>0{,}10$ \\
+$\Delta\Delta_{12}Z_t$ & c  & $-$4,005 & 0,0014 & 11 & 0,139 & 3 & $>0{,}10$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Nhận xét.}
+\begin{itemize}
+    \item $Z_t$: ACF giảm rất chậm (0,946 ở trễ 1). Cấu hình \texttt{c}: ADF không bác bỏ nghiệm đơn vị, KPSS bác bỏ dừng quanh mức, nên chuỗi không dừng. Cấu hình \texttt{ct}: cả hai đều không bác bỏ, bằng chứng chưa đủ để phân biệt dừng quanh xu thế với nghiệm đơn vị. Vì vậy cấu hình kiểm định phải được ghi kèm kết luận.
+    \item $\Delta Z_t$: xu thế đã bị khử (trung bình gần 0), nhưng ACF ở các trễ 12, 24, 36 vẫn rất lớn (0,81; 0,69; 0,61) và giảm chậm. Đây là dấu hiệu mùa vụ không dừng mà ADF/KPSS thông thường không đo trực tiếp (ADF không bác bỏ, $p=0{,}158$; KPSS không bác bỏ). Cần $D=1$.
+    \item $\Delta_{12}Z_t$: mùa vụ đã bị khử (ACF(12) $=-0{,}24$), nhưng ACF giảm chậm ở các trễ 1--5 (0,73 ở trễ 1) và chuỗi đi lang thang theo từng giai đoạn. ADF không bác bỏ nghiệm đơn vị ($p=0{,}405$), KPSS cũng không bác bỏ dừng: rơi vào ô ``bằng chứng chưa phân biệt rõ''. Kết hợp với dạng ACF, ta chọn thêm $d=1$.
+    \item $W_t=\Delta\Delta_{12}Z_t$ (107 điểm): ADF bác bỏ nghiệm đơn vị ($p=0{,}0014$) và KPSS không bác bỏ dừng, nên hai kiểm định cùng hỗ trợ cách mô tả dừng. ACF chỉ còn các gai ở trễ 1 và 12 (cùng một gai nhỏ ở trễ 3).
+    \item \textbf{Không có dấu hiệu sai phân quá mức:} SD giảm đều qua từng bước (0,392 $\to$ 0,106 $\to$ 0,066 $\to$ 0,046); ACF trễ 1 của $W_t$ là $-0{,}33$, không gần $-0{,}5$; ở A3, hệ số MA ước lượng ($-0{,}34$ và $-0{,}54$) cách xa biên $-1$.
+\end{itemize}
+
+\textbf{So với lý thuyết.} Kết quả phù hợp với lý thuyết: log ổn định biên độ, $\Delta$ khử xu thế, $\Delta_{12}$ khử mùa vụ, và cần cả hai. Bằng chứng hỗ trợ lựa chọn $d=1$, $D=1$, $s=12$. Lựa chọn $D=1$ chủ yếu dựa vào ACF ở các trễ bội của 12 chứ không dựa vào ADF, vì ADF không kiểm định nghiệm đơn vị mùa vụ.
+
+%--------------------------------------------------------------------
+\subsubsection*{A3. Khớp airline và kiểm chứng ACF}
+
+\textbf{Lý thuyết cần kiểm chứng.} Mô hình airline SARIMA$(0,1,1)(0,1,1)_{12}$ trên $Z_t=\log Y_t$ là
+\[
+W_t=\Delta\Delta_{12}Z_t=\varepsilon_t+\theta\varepsilon_{t-1}+\Theta\varepsilon_{t-12}+\theta\Theta\varepsilon_{t-13},\qquad \varepsilon_t\sim WN(0,\sigma^2) \quad\text{(I.37)}.
+\]
+ACF lý thuyết của $W_t$ chỉ khác 0 ở các trễ 1, 11, 12, 13 (I.38):
+\[
+\rho_W(1)=\frac{\theta}{1+\theta^2},\quad \rho_W(12)=\frac{\Theta}{1+\Theta^2},\quad \rho_W(11)=\rho_W(13)=\rho_W(1)\rho_W(12).
+\]
+Mô hình khả nghịch khi $|\theta|<1$ và $|\Theta|<1$, tức nghiệm của $1+\theta z$ có môđun $1/|\theta|>1$ và 12 nghiệm của $1+\Theta z^{12}$ có môđun $|\Theta|^{-1/12}>1$.
+
+\textbf{Cách triển khai.} Khớp \texttt{SARIMAX} bằng cực đại hợp lý trên log của 120 tháng; phần mềm tự thực hiện hai sai phân đã khai báo trong bậc mô hình, nên 13 quan sát đầu chỉ dùng để khởi tạo ($n_{\text{fit}}=107$). Tự tính AIC/BIC bằng (I.26) với $k=3$ ($\theta,\Theta,\sigma^2$) để đối chiếu thư viện. Tính ACF lý thuyết từ $\hat\theta,\hat\Theta$ và so với ACF mẫu (mẫu số $n$, công thức I.8) của $W_t$ trên tập phát triển.
+
+\begin{lstlisting}
+res = SARIMAX(z_tr, order=(0,1,1), seasonal_order=(0,1,1,12)).fit(disp=False)
+theta, Theta, sigma2 = res.params
+rho1, rho12 = theta/(1+theta**2), Theta/(1+Theta**2)
+r_sample = acf(W, nlags=36)            # W = diff 12 roi diff 1 cua log, 107 diem
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\caption{Tham số airline trên log 01/1949--12/1958}
+\begin{tabular}{lrrr}
+\toprule
+Tham số & Ước lượng & SE & Khoảng 95\% \\
+\midrule
+$\theta$ (MA trễ 1)          & $-$0,3423 & 0,0873 & [$-$0,5134; $-$0,1712] \\
+$\Theta$ (MA mùa vụ trễ 12)  & $-$0,5406 & 0,1048 & [$-$0,7461; $-$0,3352] \\
+$\sigma^2$                   & 0,001402  & 0,000178 & [0,001053; 0,001751] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Thông tin khớp.} $\ell=197{,}505$; $k=3$; $n_{\text{fit}}=107$; tối ưu hội tụ, không có cảnh báo. Tự tính $\text{AIC}=-2\ell+2k=-389{,}010$ và $\text{BIC}=-2\ell+k\log107=-380{,}991$, trùng với thư viện. Môđun nghiệm MA: $1/|\hat\theta|=2{,}921$ và $|\hat\Theta|^{-1/12}=1{,}0526$; cả hai lớn hơn 1, nên mô hình khả nghịch. Nghiệm mùa vụ gần 1 là bình thường, do lấy căn bậc 12 kéo mọi môđun về gần 1; điều kiện tương đương $|\hat\Theta|=0{,}54<1$ thỏa rõ ràng. Hai hệ số khớp ví dụ của đề ($-0{,}3423$ và $-0{,}5405$) đến chữ số thứ tư.
+
+\begin{table}[H]
+\centering
+\caption{ACF lý thuyết (I.38) so với ACF mẫu của $W_t$ ($n=107$, dải $\pm1{,}96/\sqrt{107}=\pm0{,}190$)}
+\begin{tabular}{rrrrc}
+\toprule
+Trễ & ACF lý thuyết & ACF mẫu & Chênh lệch & Vượt dải 95\% \\
+\midrule
+1  & $-$0,3064 & $-$0,3280 & $-$0,0216 & có \\
+2  & 0         & 0,0985    & 0,0985    & không \\
+3  & 0         & $-$0,2185 & $-$0,2185 & có \\
+11 & 0,1282    & 0,0762    & $-$0,0520 & không \\
+12 & $-$0,4184 & $-$0,4058 & 0,0125    & có \\
+13 & 0,1282    & 0,1824    & 0,0542    & không \\
+24 & 0         & $-$0,0283 & $-$0,0283 & không \\
+36 & 0         & 0,0334    & 0,0334    & không \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/air_A3_acf_check.png}
+\caption{ACF mẫu của $W_t=\Delta\Delta_{12}Z_t$ (thanh xanh) và ACF lý thuyết của airline với hệ số ước lượng (chấm cam).}
+\end{figure}
+
+Phép tính tay ACF mẫu trễ 1 theo (I.8) cho $-0{,}32804$, trùng với \texttt{acf} của thư viện.
+
+\textbf{Nhận xét.}
+\begin{itemize}
+    \item $\hat\theta<0$ nghĩa là một cú sốc dương ở tháng trước làm giảm thay đổi của tháng này (một phần cú sốc bị ``trả lại''). $\hat\Theta<0$ nghĩa là cú sốc ở cùng tháng năm trước bị điều chỉnh ngược lại một phần. Hai hệ số đều có khoảng 95\% không chứa 0.
+    \item Ở hai trễ quan trọng nhất (1 và 12), ACF mẫu rất gần lý thuyết (chênh 0,02 và 0,01). Ở trễ 11 và 13, lý thuyết dự đoán gai dương 0,128; mẫu cho 0,076 và 0,182, đúng dấu và nằm trong dải sai số mẫu.
+    \item Mô hình bỏ sót một gai ở trễ 3 ($-0{,}22$, vượt dải). Khi xem 36 trễ, một vài gai vượt dải có thể xuất hiện ngẫu nhiên; A4 kiểm tra điều này bằng Ljung--Box trên phần dư thay vì chỉ nhìn một trễ.
+\end{itemize}
+
+\textbf{So với lý thuyết.} Cấu trúc ACF của $W_t$ khớp với dạng airline: các gai chính nằm đúng ở trễ 1 và 12, có hai gai phụ ở 11 và 13, các trễ còn lại nhỏ. ACF mẫu không trùng tuyệt đối với lý thuyết vì mẫu chỉ có 107 điểm và tham số là ước lượng.
+
+%--------------------------------------------------------------------
+\subsubsection*{A4. Chẩn đoán và so mô hình mùa vụ}
+
+\textbf{Lý thuyết cần kiểm chứng.} Nếu mô hình mô tả đủ cấu trúc phụ thuộc, phần dư đổi mới $\hat\varepsilon_t=z_t-\hat z_{t|t-1}$ gần nhiễu trắng: Ljung--Box (I.28) không bác bỏ ở các trễ chọn trước, với bậc tự do $H-p-q-P-Q$. Bình phương phần dư không còn tự tương quan nếu phương sai ổn định. AIC/BIC chỉ so được giữa các mô hình có cùng biến đáp ứng (log), cùng mẫu và cùng bậc sai phân (I.26).
+
+\textbf{Cách triển khai.} Khớp ba cấu hình trên cùng log 120 tháng, cùng $d=1$, $D=1$, $s=12$: airline; SARIMA$(1,1,0)(0,1,1)_{12}$; SARIMA$(0,1,1)(1,1,0)_{12}$. Bỏ 13 phần dư khởi tạo; chạy Ljung--Box ở $H=12,24$ cho phần dư và bình phương phần dư; kiểm định Jarque--Bera; xem QQ-plot.
+
+\textbf{Quy tắc chọn mô hình dự báo (khóa trước khi chạy, chỉ dùng dữ liệu trước 1959).} Vòng trong cuốn chiếu nằm hoàn toàn trong 120 tháng phát triển: với mỗi gốc $T$ từ 12/1956 đến 11/1958, khớp lại trên log đến $T$ và dự báo. Có 24 đích một bước (01/1957--12/1958) và 13 đích 12 bước. Chọn mô hình có MAE nội bộ $h=1$ nhỏ nhất (thang nghìn người, dự báo trung vị). Nếu các MAE cách nhau dưới 2\% thì chọn mô hình có BIC nhỏ hơn. Năm 1959--1960 không được dùng ở bước này.
+
+\begin{lstlisting}
+for T in range(96, 120):                    # goc trong: 12/1956 ... 11/1958
+    res = fit_logged(z_tr[:T], key, sp, inner_log, tag)
+    fc = log_forecast(res, 12)              # trung vi = exp(m_h)
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\caption{So ba mô hình mùa vụ trên log 01/1949--12/1958 ($n_{\text{fit}}=107$, $k=3$, cả ba hội tụ)}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrrrrrr}
+\toprule
+Mô hình & Hệ số & $\ell$ & AIC & BIC & Môđun nghiệm min & JB $p$ & MAE trong $h{=}1$ & MAE trong $h{=}12$ \\
+\midrule
+$(0,1,1)(0,1,1)_{12}$ airline & $\theta=-0{,}342$, $\Theta=-0{,}541$ & 197,505 & $-$389,01 & $-$380,99 & 1,053 & 0,578 & 9,69 & 36,55 \\
+$(1,1,0)(0,1,1)_{12}$ & $\phi=-0{,}310$, $\Theta=-0{,}549$ & 197,322 & $-$388,64 & $-$380,62 & 1,051 & 0,686 & \textbf{9,27} & 36,43 \\
+$(0,1,1)(1,1,0)_{12}$ & $\theta=-0{,}390$, $\Phi=-0{,}444$ & 195,116 & $-$384,23 & $-$376,21 & 1,070 & 0,555 & 9,63 & 37,68 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Ljung--Box trên phần dư (bậc tự do $H-2$) và bình phương phần dư (bậc tự do $H$)}
+\begin{tabular}{lrrrrr}
+\toprule
+Mô hình & $H$ & $Q$ phần dư & $p$ & $Q$ bình phương & $p$ \\
+\midrule
+airline               & 12 & 6,07  & 0,809 & 17,18 & 0,143 \\
+airline               & 24 & 17,99 & 0,707 & 32,58 & 0,113 \\
+$(1,1,0)(0,1,1)_{12}$ & 12 & 7,43  & 0,684 & 19,87 & 0,070 \\
+$(1,1,0)(0,1,1)_{12}$ & 24 & 20,23 & 0,569 & 35,31 & 0,064 \\
+$(0,1,1)(1,1,0)_{12}$ & 12 & 6,71  & 0,752 & 18,10 & 0,113 \\
+$(0,1,1)(1,1,0)_{12}$ & 24 & 22,86 & 0,410 & 38,10 & \textbf{0,034} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/air_A4_residuals_ar1_sma.png}
+\caption{Chẩn đoán phần dư của mô hình được chọn SARIMA$(1,1,0)(0,1,1)_{12}$ (thang log, 107 phần dư): theo thời gian, ACF, QQ-plot, ACF của bình phương.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/air_A4_resid_acf_models.png}
+\caption{ACF phần dư của ba mô hình ứng viên.}
+\end{figure}
+
+\textbf{Nhật ký khớp.} Trong 72 lần khớp của vòng trong, có một lần không hội tụ (airline tại gốc 06/1958). Lần đó được khớp lại từ khởi tạo mặc định với \texttt{maxiter=1000} và đã hội tụ.
+
+\textbf{Nhận xét.}
+\begin{itemize}
+    \item Cả ba mô hình đều có phần dư không còn tự tương quan đáng kể (Ljung--Box $p\ge0{,}41$ ở cả $H=12$ và 24), phần dư gần chuẩn (JB $p>0{,}55$) và đều khả nghịch/dừng. Riêng $(0,1,1)(1,1,0)_{12}$ còn cấu trúc ở bình phương phần dư tại $H=24$ ($p=0{,}034$), và có $\ell$ thấp hơn khoảng 2,4 đơn vị, AIC kém khoảng 4,8. Vì vậy MA mùa vụ mô tả cú sốc cùng tháng năm trước tốt hơn AR mùa vụ.
+    \item Airline và $(1,1,0)(0,1,1)_{12}$ gần như tương đương: AIC chênh 0,37, BIC chênh 0,37, đều nhỏ hơn nhiều so với mức 2 thường dùng để coi là khác biệt đáng kể. Điều này hợp lý vì với $|\phi|,|\theta|\approx0{,}3$, AR(1) và MA(1) cho ACF gần giống nhau ở trễ 1 và gần 0 từ trễ 2.
+    \item Theo quy tắc đã khóa, $(1,1,0)(0,1,1)_{12}$ có MAE nội bộ $h=1$ nhỏ nhất (9,27 so với 9,69 và 9,63; cách nhau hơn 2\%), nên được chọn làm mô hình dự báo chính cho A5. Airline vẫn được dự báo song song để đối chiếu.
+    \item Bình phương phần dư của mô hình được chọn có $p$ khoảng 0,06--0,07, sát ngưỡng 5\%. Có thể còn một ít cấu trúc biến động mà mô hình phương sai hằng chưa mô tả; chưa đủ bằng chứng để kết luận chắc.
+\end{itemize}
+
+\textbf{So với lý thuyết.} Kết quả phù hợp với lý thuyết: khi chưa bác bỏ Ljung--Box, ta chỉ kết luận ``chưa phát hiện tự tương quan ở các trễ đã kiểm tra'', không kết luận mô hình đúng. Chênh lệch AIC rất nhỏ giữa hai mô hình đầu cho thấy AIC không đủ để phân định, nên dùng tiêu chí dự báo nội bộ đã khóa trước.
+
+%--------------------------------------------------------------------
+\subsubsection*{A5. Dự báo 24 tháng từ một gốc}
+
+\textbf{Lý thuyết cần kiểm chứng.} Nếu phân phối dự báo của $Z_{T+h}$ là $N(m_h,V_h)$ thì trên thang gốc (I.40)--(I.42): trung vị $=e^{m_h}$, trung bình $=e^{m_h+V_h/2}$, khoảng 95\% $=[e^{m_h-1{,}96\sqrt{V_h}};\,e^{m_h+1{,}96\sqrt{V_h}}]$. Khoảng này bất đối xứng quanh trung vị, và trung bình luôn lớn hơn trung vị. $V_h=\sigma^2\sum_{j=0}^{h-1}\psi_j^2$ tăng theo $h$, với $\psi_j$ là hệ số của $\psi(B)=\theta^*(B)/\phi^*(B)$, trong đó $\phi^*(B)$ đã gồm $(1-B)(1-B^{12})$.
+
+\textbf{Cách triển khai.} Khớp mô hình được chọn trên 120 tháng 1949--1958, dự báo 24 tháng 1959--1960 bằng \texttt{get\_forecast}; lấy $m_h$, $V_h$ rồi đổi ngược. Tự tính $V_h$ bằng trọng số $\psi$ để đối chiếu thư viện. Mốc chuẩn chỉ dùng quá khứ tại gốc 12/1958: seasonal naive (lặp lại 12 tháng của 1958 hai lần), naive (337, mức 12/1958) và drift (I.45). Sai số $e=y-\hat y$ (I.46); MASE dùng $Q_{12}=28{,}574$ cố định từ 120 tháng đầu (I.48).
+
+\begin{lstlisting}
+f = res.get_forecast(24)
+m, v = f.predicted_mean, f.var_pred_mean
+median, mean = np.exp(m), np.exp(m + v/2)
+lo, hi = np.exp(m - 1.96*np.sqrt(v)), np.exp(m + 1.96*np.sqrt(v))
+\end{lstlisting}
+
+\textbf{Đối chiếu ví dụ của đề (airline).} Với airline, tháng 01/1959 có $m_1=5{,}853880$, $V_1=0{,}00140216$, trung vị 348,58, trung bình 348,83, khoảng 95\% $[323{,}92;\,375{,}13]$. Đề cho 5,853875; 0,00140251; 348,58; 348,83; $[323{,}91;\,375{,}13]$, chỉ lệch ở chữ số cuối do khác phiên bản. Ba tháng đầu của airline cho $\text{MAE}=14{,}89$, $\text{RMSE}=15{,}92$, $\text{MASE}=0{,}5211$, khớp ví dụ ở Mục I.16.
+
+\textbf{Đối chiếu $V_h$.} Với mô hình được chọn, $V_h$ tự tính bằng trọng số $\psi$ trùng với thư viện ở $h=1,2,12,13,24$: $0{,}001405$; $0{,}002074$; $0{,}010299$; $0{,}012373$; $0{,}031267$.
+
+\begin{table}[H]
+\centering
+\caption{Dự báo một gốc (12/1958) của SARIMA$(1,1,0)(0,1,1)_{12}$ cho một số tháng (nghìn người); bảng đủ 24 tháng ở \texttt{air\_A5\_forecast\_24.csv}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Tháng & $h$ & Trung vị & Trung bình & Khoảng 95\% & Thực tế & Seasonal naive \\
+\midrule
+01/1959 & 1  & 347,57 & 347,82 & [322,95; 374,07] & 360 & 340 \\
+07/1959 & 7  & 504,49 & 506,06 & [432,31; 588,72] & 548 & 491 \\
+12/1959 & 12 & 361,38 & 363,24 & [296,19; 440,90] & 405 & 337 \\
+01/1960 & 13 & 370,67 & 372,97 & [298,07; 460,97] & 417 & 340 \\
+07/1960 & 19 & 538,72 & 544,86 & [401,12; 723,52] & 622 & 491 \\
+12/1960 & 24 & 385,89 & 391,98 & [272,87; 545,74] & 432 & 337 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/air_A5_forecast_24.png}
+\caption{Dự báo 24 tháng từ gốc 12/1958: trung vị, trung bình và khoảng 95\% của mô hình được chọn; trung vị airline; seasonal naive; giá trị thực 1959--1960.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Sai số dự báo một gốc trên 24 tháng 1959--1960 (nghìn người; MASE dùng $Q_{12}=28{,}574$)}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Phương pháp & ME & MAE & RMSE & MASE & Bao phủ 95\% & Độ rộng TB \\
+\midrule
+$(1,1,0)(0,1,1)_{12}$ -- trung vị & 41,77 & 41,77 & 45,50 & 1,462 & 24/24 & 181,8 \\
+$(1,1,0)(0,1,1)_{12}$ -- trung bình & 38,85 & 38,85 & 42,25 & 1,360 & -- & -- \\
+Airline -- trung vị & 39,44 & 39,44 & 43,18 & 1,380 & 24/24 & 162,4 \\
+Airline -- trung bình & 37,14 & 37,14 & 40,63 & 1,300 & -- & -- \\
+Seasonal naive & 71,25 & 71,25 & 77,00 & 2,494 & -- & -- \\
+Naive & 115,25 & 115,25 & 137,33 & 4,033 & -- & -- \\
+Drift & 91,62 & 91,62 & 115,70 & 3,206 & -- & -- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Nhận xét.}
+\begin{itemize}
+    \item Mô hình SARIMA giảm MAE khoảng 41\% so với seasonal naive (41,77 so với 71,25) và giảm hơn nhiều so với naive và drift. Naive và drift không có mùa vụ nên sai lớn nhất ở các tháng đỉnh 7--8.
+    \item Ở mọi phương pháp, ME $=$ MAE: \emph{cả 24 tháng đều bị dự báo thấp hơn thực tế}. Tăng trưởng 1959--1960 nhanh hơn mức mà mô hình rút ra từ 1949--1958 (năm 1958 tăng chậm, trung bình năm chỉ tăng 3,4\% so với 1957). Sai số tăng theo chân trời: MAE là 31,3 cho 12 tháng đầu và 52,2 cho 12 tháng sau (A6).
+    \item Trung bình lớn hơn trung vị, và chênh lệch tăng theo $h$ (0,24 ở $h=1$, 6,1 ở $h=24$) vì $V_h$ tăng. Khoảng 95\% bất đối xứng: ở $h=24$, cận trên cách trung vị 159,8 còn cận dưới chỉ cách 113,0. Vì mọi sai số đều dương, dự báo trung bình (cao hơn) cho MAE/RMSE nhỏ hơn ở lần này. Đây là hệ quả của độ lệch dự báo, không phải bằng chứng chung rằng trung bình tốt hơn. MAE tương ứng với trung vị, RMSE tương ứng với trung bình, nên bảng ghi rõ từng đại lượng.
+    \item Cả 24 quan sát nằm trong khoảng 95\%, nhưng khoảng rất rộng (trung bình 182 nghìn người, khoảng 40\% mức trung bình 1959--1960), và 24 sai số từ một gốc phụ thuộc nhau. Vì vậy không kết luận được rằng khoảng có độ bao phủ đúng 95\%.
+    \item Airline cho sai số nhỏ hơn mô hình được chọn khoảng 2,3 nghìn người MAE trên 24 tháng này. Ta không quay lại đổi lựa chọn, vì đó là dùng chính dữ liệu kiểm định để chọn mô hình.
+\end{itemize}
+
+\textbf{So với lý thuyết.} Kết quả phù hợp với lý thuyết: $V_h$ tự tính bằng $\psi$ trùng thư viện; trung bình $>$ trung vị và khoảng bất đối xứng đúng như công thức log-normal; độ rộng khoảng tăng theo $h$. Điều lý thuyết không bảo đảm là dự báo điểm không lệch: mô hình chỉ ngoại suy được xu thế trung bình của quá khứ.
+
+%--------------------------------------------------------------------
+\subsubsection*{A6. Đánh giá cuốn chiếu và so mốc chuẩn}
+
+\textbf{Lý thuyết cần kiểm chứng.} Dự báo cuốn chiếu dùng thêm quan sát mới tại mỗi gốc, nên sai số một bước phải nhỏ hơn nhiều so với dự báo nhiều bước từ một gốc. Với $h=12$, mỗi dự báo vẫn phải ngoại suy một năm. Không được gộp hai thiết kế thành một bảng như cùng bài toán (Mục I.16).
+
+\textbf{Cách triển khai.} Gốc $T$ chạy từ 12/1958 đến 11/1960. Tại mỗi gốc, cấu hình bậc giữ cố định theo A4 (không chọn lại; đây \emph{không} phải lựa chọn mô hình bằng nested CV), chỉ khớp lại tham số trên log $y_1,\dots,y_T$ rồi dự báo 12 bước. $h=1$ có 24 gốc (đích 01/1959--12/1960); $h=12$ có 13 gốc (đích 12/1959--12/1960). Ba ứng viên cùng được chấm để đối chiếu; các mốc chuẩn dùng đúng quá khứ tại từng gốc. Với $h=12$, seasonal naive trùng với naive, vì tháng đích cách tháng cuối đã biết đúng 12 tháng, nên ``cùng tháng năm trước'' chính là quan sát cuối. MASE giữ $Q_{12}=28{,}574$.
+
+\begin{lstlisting}
+for T in range(120, 144):                   # goc 12/1958 ... 11/1960
+    res = fit_logged(z[:T], key, sp, fail_log, tag)   # chi dung y_1..y_T
+    f = log_forecast(res, 12)
+    # luu dich T+1 (h=1) va T+12 (h=12) neu dich co quan sat that
+\end{lstlisting}
+
+\textbf{Nhật ký khớp.} Trong 72 lần khớp, có một lần không hội tụ ($(1,1,0)(0,1,1)_{12}$ tại gốc 05/1960). Lần đó được khớp lại từ khởi tạo mặc định với \texttt{maxiter=1000} và đã hội tụ. Không có gốc nào bị bỏ, nên mọi phương pháp được chấm trên cùng tập gốc.
+
+\begin{table}[H]
+\centering
+\caption{Sai số cuốn chiếu (nghìn người, dự báo trung vị cho mô hình; MASE dùng $Q_{12}=28{,}574$)}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrr}
+\toprule
+$h$ & Phương pháp & Số gốc & MAE & RMSE & MASE & MAE/MAE\textsubscript{snaive} & Bao phủ & Độ rộng TB \\
+\midrule
+1  & $(1,1,0)(0,1,1)_{12}$ (chọn) & 24 & 12,39 & 15,83 & 0,434 & 0,260 & 22/24 & 65,5 \\
+1  & airline                      & 24 & 11,61 & 15,26 & 0,406 & 0,244 & 22/24 & 65,3 \\
+1  & $(0,1,1)(1,1,0)_{12}$        & 24 & 11,59 & 15,71 & 0,406 & 0,244 & 22/24 & 67,1 \\
+1  & Seasonal naive               & 24 & 47,58 & 49,99 & 1,665 & 1,000 & -- & -- \\
+1  & Naive                        & 24 & 44,21 & 51,78 & 1,547 & 0,929 & -- & -- \\
+1  & Drift                        & 24 & 43,96 & 51,86 & 1,539 & 0,924 & -- & -- \\
+\midrule
+12 & $(1,1,0)(0,1,1)_{12}$ (chọn) & 13 & 19,27 & 21,65 & 0,674 & 0,390 & 13/13 & 182,1 \\
+12 & airline                      & 13 & 18,94 & 21,28 & 0,663 & 0,384 & 13/13 & 160,3 \\
+12 & $(0,1,1)(1,1,0)_{12}$        & 13 & 22,11 & 26,19 & 0,774 & 0,448 & 13/13 & 152,0 \\
+12 & Seasonal naive (= naive)     & 13 & 49,38 & 52,24 & 1,728 & 1,000 & -- & -- \\
+12 & Drift                        & 13 & 22,19 & 25,83 & 0,777 & 0,449 & -- & -- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Một gốc và cuốn chiếu với cùng mô hình được chọn (dự báo trung vị)}
+\begin{tabular}{lrrrr}
+\toprule
+Thiết kế & Số dự báo & MAE & RMSE & Bao phủ 95\% \\
+\midrule
+Một gốc 12/1958, $h=1..24$         & 24 & 41,77 & 45,50 & 24/24 \\
+\quad trong đó $h=1..12$ (năm 1959)  & 12 & 31,31 & 33,46 & 12/12 \\
+\quad trong đó $h=13..24$ (năm 1960) & 12 & 52,23 & 54,96 & 12/12 \\
+Cuốn chiếu $h=1$                    & 24 & 12,39 & 15,83 & 22/24 \\
+Cuốn chiếu $h=12$                   & 13 & 19,27 & 21,65 & 13/13 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/air_A6_rolling.png}
+\caption{Dự báo cuốn chiếu của mô hình được chọn: $h=1$ (24 gốc, trên) và $h=12$ (13 gốc, dưới), kèm khoảng 95\% và seasonal naive.}
+\end{figure}
+
+\textbf{Nhận xét.}
+\begin{itemize}
+    \item \textbf{Một bước khác nhiều bước:} với cùng mô hình, MAE cuốn chiếu $h=1$ (12,4) chỉ bằng khoảng 30\% MAE của dự báo một gốc 24 tháng (41,8). Khi được cập nhật mỗi tháng, mô hình ``bắt kịp'' mức tăng nhanh của 1959--1960, nên độ lệch gần như biến mất (ME chỉ 1,2 so với 41,8 ở thiết kế một gốc). Ngay cả $h=12$ cuốn chiếu (MAE 19,3) cũng tốt hơn 12 tháng đầu của dự báo một gốc (31,3), vì nhiều gốc đã thấy một phần năm 1959.
+    \item \textbf{So mốc chuẩn:} cả ba SARIMA tốt hơn rõ rệt mọi mốc chuẩn ở cả hai chân trời. Ở $h=1$, MAE chỉ bằng 24--26\% seasonal naive. Ở $h=12$, chỉ bằng 38--45\%. Seasonal naive tuy giữ được mùa vụ nhưng luôn trễ một năm tăng trưởng (ME $\approx47$--49). Ở $h=12$, drift ngang ngửa $(0,1,1)(1,1,0)_{12}$ nhưng vẫn kém airline và mô hình được chọn.
+    \item \textbf{Giữa các SARIMA:} chênh lệch nhỏ (MAE $h=1$ từ 11,6 đến 12,4) so với khoảng cách tới mốc chuẩn. Airline tốt hơn mô hình được chọn khoảng 0,8 ($h=1$) và 0,3 ($h=12$) nghìn người. Với 24 và 13 đích phụ thuộc nhau, chênh lệch cỡ này không đủ để khẳng định một mô hình vượt trội.
+    \item \textbf{Khoảng dự báo:} ở $h=1$, 22/24 quan sát nằm trong khoảng 95\% (91,7\%), độ rộng trung bình khoảng 65 nghìn người. Ở $h=12$, 13/13 nằm trong khoảng nhưng khoảng rộng gần 3 lần. Số gốc nhỏ nên độ bao phủ thực nghiệm chỉ là chỉ dấu, chưa kiểm chứng được mức 95\%.
+\end{itemize}
+
+\textbf{So với lý thuyết.} Kết quả phù hợp với lý thuyết: sai số và độ rộng khoảng tăng theo chân trời; thông tin mới làm giảm mạnh sai số; mô hình có mùa vụ và xu thế thắng các mốc chuẩn chỉ có một trong hai. Kết luận chỉ áp dụng cho 1959--1960 với thiết kế ở Bảng 2.
+
+%--------------------------------------------------------------------
+\subsubsection*{Kết luận 12B}
+\begin{itemize}
+    \item Log ổn định gần đúng biên độ mùa vụ (biên độ gốc tăng 5,3 lần, biên độ log chỉ dao động trong khoảng 1,55 lần); $d=1$ và $D=1$ là cần thiết, và sau sai phân kép không có dấu hiệu sai phân quá mức.
+    \item Airline mô tả tốt cấu trúc của $W_t=\Delta\Delta_{12}Z_t$: ACF mẫu ở trễ 1 và 12 sát lý thuyết, phần dư không còn tự tương quan đáng kể. SARIMA$(1,1,0)(0,1,1)_{12}$ gần như tương đương (AIC chênh 0,37) và được chọn theo quy tắc dự báo nội bộ đã khóa trước.
+    \item Mọi SARIMA dự báo tốt hơn seasonal naive, naive và drift. Dự báo 24 tháng từ một gốc bị lệch thấp ở cả 24 tháng (MAE 41,8). Cuốn chiếu một bước giảm MAE còn 12,4 và gần như hết lệch. Hai thiết kế trả lời hai câu hỏi khác nhau nên được báo cáo riêng.
+    \item \textbf{Giới hạn:} chỉ có 24 tháng kiểm định với các sai số phụ thuộc nhau; bình phương phần dư ở mức sát ngưỡng ($p\approx0{,}06$); khoảng dự báo là khoảng plug-in, chưa tính bất định do ước lượng và chọn mô hình.
+\end{itemize}
