@@ -2,17 +2,21 @@
 \PassOptionsToPackage{dvipsnames,table}{xcolor}
 \documentclass[12pt, a4paper]{article}
 
-\usepackage{tcolorbox}
+\usepackage{makecell}
+\usepackage[most]{tcolorbox}
 \usepackage{graphicx}
 \usepackage{float}
 \usepackage{caption}
 \usepackage{indentfirst}
+\usepackage{needspace}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
 
 % --- CÀI ĐẶT GÓI ---
 \usepackage[utf8]{inputenc}
 \usepackage[T5]{fontenc}
 \usepackage[vietnamese]{babel}
-\usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
+\usepackage[top=2.3cm, bottom=2.3cm, left=2.3cm, right=2.3cm]{geometry}
 
 % Gói toán học
 \usepackage{amsmath}
@@ -23,70 +27,138 @@
 \usepackage{setspace}
 \onehalfspacing
 
-% --- GÓI TRÌNH BÀY ---
+% --- BẢNG MÀU CHUẨN BẢN ĐỌC LÝ THUYẾT MHTK ---
 \usepackage{xcolor}
-\usepackage{booktabs}
-\usepackage{tabularx}
-\usepackage{array}
-\usepackage{enumitem}
-\usepackage{hyperref}
-\hypersetup{
-    colorlinks=true,
-    linkcolor=blue,
-    urlcolor=RoyalBlue,
-}
+\definecolor{tblhead}{rgb}{0.91765, 0.9412, 0.96863} % #EAF0F7 đầu bảng
+\definecolor{codebg}{HTML}{EFF6FC}                    % #EFF6FC nền hộp code / lý thuyết
+\definecolor{codebd}{HTML}{C5D9ED}                    % #C5D9ED viền mảnh hộp
+\definecolor{bkblue}{RGB}{0, 51, 153}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{6pt}
-\renewcommand{\arraystretch}{1.2}
-\allowdisplaybreaks
+\setlength{\jot}{5pt}
+\setlength{\intextsep}{12pt plus 2pt minus 2pt}
 
 \DeclareMathOperator{\Var}{Var}
 \DeclareMathOperator{\Cov}{Cov}
 \DeclareMathOperator{\E}{\mathbb{E}}
 
-\definecolor{bkblue}{RGB}{0,51,153}
-\definecolor{boxbg}{RGB}{244,247,252}
-
-\newtcolorbox{theorybox}{
-    colback=boxbg,
-    colframe=bkblue!60,
-    boxrule=0.6pt,
-    arc=3pt,
-    left=8pt,
-    right=8pt,
-    top=6pt,
-    bottom=6pt
+% Gói trình bày
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    citecolor=blue,
 }
 
-% --- CUSTOM HEAD AND FOOT ---
+\renewcommand{\arraystretch}{1.25}
+\allowdisplaybreaks
+
+% Cấu hình caption chuẩn bản đọc: Bảng ở TRÊN, Hình ở DƯỚI, căn trái, chữ thẳng
+\captionsetup{
+    font={small},
+    labelfont={bf,color=black},
+    textfont={normalfont,color=black},
+    labelsep=colon,
+    justification=raggedright,
+    singlelinecheck=false,
+    skip=6pt
+}
+\captionsetup[table]{position=top}
+\captionsetup[figure]{position=bottom}
+
+% Danh sách gọn, màu đen cổ điển
+\setlist[itemize]{leftmargin=1.5em, itemsep=3pt, topsep=3pt, label=\textbullet}
+\setlist[enumerate]{leftmargin=1.6em, itemsep=4pt, topsep=4pt}
+
+% Cấu hình listings Python đơn sắc giống bản đọc lý thuyết
+\lstdefinestyle{mhtkpython}{
+    language=Python,
+    basicstyle=\ttfamily\footnotesize\color{black},
+    keywordstyle=\color{black},
+    commentstyle=\color{black!65},
+    stringstyle=\color{black},
+    showstringspaces=false,
+    columns=fullflexible,
+    keepspaces=true,
+    breaklines=true,
+    breakatwhitespace=false,
+    frame=none,
+    numbers=none,
+    aboveskip=0pt,
+    belowskip=0pt
+}
+\lstset{style=mhtkpython}
+
+% Hộp code bo góc nhẹ nền #EFF6FC viền #C5D9ED
+\newtcolorbox{codebox}{
+    enhanced,
+    breakable,
+    colback=codebg,
+    colframe=codebd,
+    boxrule=0.5pt,
+    arc=3pt,
+    left=8pt, right=8pt, top=5pt, bottom=5pt,
+    before skip=6pt, after skip=8pt
+}
+
+% Hộp tóm tắt lý thuyết cần kiểm chứng (cùng hệ màu nhẹ nhàng)
+\newtcolorbox{theorybox}{
+    enhanced,
+    colback=codebg,
+    colframe=codebd,
+    boxrule=0.5pt,
+    arc=3pt,
+    left=9pt, right=9pt, top=6pt, bottom=6pt,
+    before skip=6pt, after skip=8pt
+}
+
+% Tiêu đề mục H1-H5: chữ đen đậm phân cấp rõ ràng
+\newcommand{\HSection}[2]{%
+    \needspace{5\baselineskip}%
+    \vspace{4pt}%
+    \phantomsection%
+    \addcontentsline{toc}{subsection}{#1. #2}%
+    {\noindent\large\bfseries #1.\enspace #2}\par\vspace{4pt}%
+    \nopagebreak[4]%
+}
+
+\newcommand{\HSubSection}[1]{%
+    \needspace{4\baselineskip}%
+    \vspace{8pt}%
+    {\noindent\normalsize\bfseries #1}\par\vspace{3pt}%
+    \nopagebreak[4]%
+}
+
+% --- HEADER & FOOTER CHUẨN BẢN ĐỌC LÝ THUYẾT MHTK ---
 \usepackage{fancyhdr}
 \usepackage{lastpage}
-\setlength{\headheight}{40pt}
+\setlength{\headheight}{42pt}
 \pagestyle{fancy}
 \fancyhead{}
 \fancyhead[L]{
- \begin{tabular}{rl}
-    \begin{picture}(25,15)(0,0)
-    \put(0,-8){\includegraphics[width=8mm, height=8mm]{figures/Logo BK.png}}
+ \begin{tabular}{@{}rl@{}}
+    \begin{picture}(24,14)(0,0)
+    \put(0,-8){\includegraphics[width=7.5mm, height=7.5mm]{figures/Logo BK.png}}
    \end{picture}&
-	\begin{tabular}{l}
-		\textcolor{blue}{\textbf{ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}}\\
-		\textbf{TRƯỜNG ĐẠI HỌC BÁCH KHOA}
+	\begin{tabular}{@{}l@{}}
+		{\footnotesize\textcolor{blue}{\textbf{ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}}}\\
+		{\footnotesize\textbf{TRƯỜNG ĐẠI HỌC BÁCH KHOA}}
 	\end{tabular}
  \end{tabular}
 }
-\fancyhead[R]{
-	\begin{tabular}{r}
-		\footnotesize \textbf{\textcolor{bkblue}{BÀI THỰC HÀNH 11A}}\\
-		\footnotesize \textbf{Hồ Huron (LakeHuron)}
-	\end{tabular}
-}
+\fancyhead[R]{}
 \fancyfoot{}
 \fancyfoot[L]{\scriptsize \ttfamily \textcolor{blue}{Mô Hình Thống Kê, AS3179, Học kỳ 261}}
 \fancyfoot[R]{\scriptsize \ttfamily Trang {\thepage}/\pageref{LastPage}}
-\renewcommand{\headrulewidth}{0.3pt}
-\renewcommand{\footrulewidth}{0.3pt}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
 
 \begin{document}
 
